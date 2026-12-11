@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NucClean | Exploring OpenMC Monte Carlo Simulations for Nuclear Reactors</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono for crisp code/terminal blocks -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        nucgreen: {
+                            DEFAULT: '#008037',
+                            dark: '#00662c',
+                            light: '#E6F4EC',
+                            border: '#B7DFC8',
+                        },
+                        nucgrey: {
+                            tower: '#D9D9D9',
+                            bg: '#F8FAFC',
+                            card: '#FFFFFF',
+                            subtle: '#F1F5F9',
+                            border: '#E2E8F0',
+                            text: '#334155',
+                            muted: '#64748B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #334155;
+        }
+        /* Keep inline math symbols crisp and strictly inline */
+        .math-var {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-style: italic;
+            white-space: nowrap;
+        }
+        .math-var sub, .iso-sym sup {
+            font-style: normal;
+            font-size: 0.75em;
+        }
+        .iso-sym {
+            white-space: nowrap;
+        }
+        /* Custom subtle scrollbars for code and output blocks */
+        pre::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        pre::-webkit-scrollbar-track {
+            background: #F1F5F9;
+            border-radius: 6px;
+        }
+        pre::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 6px;
+        }
+        pre::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        /* Custom range slider styling matching NucClean green */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #E2E8F0;
+            border-radius: 999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #008037;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #00662c;
+        }
+    </style>
+</head>
+<body id="top" class="antialiased selection:bg-nucgreen-light selection:text-nucgreen">
+
+    <!-- Sticky Navigation Bar with NucClean SVG Logo -->
+    <!-- Sticky Navigation Bar with NucClean Logo -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl w-[92%] mx-auto px-2 sm:px-4 h-24 flex items-center justify-between gap-4">
+            <!-- Raw NucClean Logo Image in Top-Left Header -->
+            <a href="#" class="flex items-center focus:outline-none group py-1" aria-label="NucClean Home">
+                <div class="bg-white rounded-lg px-2 py-1 flex items-center justify-center">
+                    <img
+                        src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAfQAAADICAIAAACRe4S/AAAAtGVYSWZJSSoACAAAAAYAEgEDAAEAAAABAAAAGgEFAAEAAABWAAAAGwEFAAEAAABeAAAAKAEDAAEAAAACAAAAEwIDAAEAAAABAAAAaYcEAAEAAABmAAAAAAAAAGAAAAABAAAAYAAAAAEAAAAGAACQBwAEAAAAMDIxMAGRBwAEAAAAAQIDAACgBwAEAAAAMDEwMAGgAwABAAAA//8AAAKgBAABAAAA9AEAAAOgBAABAAAAyAAAAAAAAAB09I7CAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAFamlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSfvu78nIGlkPSdXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQnPz4KPHg6eG1wbWV0YSB4bWxuczp4PSdhZG9iZTpuczptZXRhLyc+CjxyZGY6UkRGIHhtbG5zOnJkZj0naHR0cDovL3d3dy53My5vcmcvMTk5OS8wMi8yMi1yZGYtc3ludGF4LW5zIyc+CgogPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9JycKICB4bWxuczpBdHRyaWI9J2h0dHA6Ly9ucy5hdHRyaWJ1dGlvbi5jb20vYWRzLzEuMC8nPgogIDxBdHRyaWI6QWRzPgogICA8cmRmOlNlcT4KICAgIDxyZGY6bGkgcmRmOnBhcnNlVHlwZT0nUmVzb3VyY2UnPgogICAgIDxBdHRyaWI6Q3JlYXRlZD4yMDI2LTEyLTExPC9BdHRyaWI6Q3JlYXRlZD4KICAgICA8QXR0cmliOkRhdGE+eyZxdW90O2RvYyZxdW90OzomcXVvdDtEQUhkWjczZ1hJRSZxdW90OywmcXVvdDt1c2VyJnF1b3Q7OiZxdW90O1VBRXItTHZxc2h3JnF1b3Q7LCZxdW90O2JyYW5kJnF1b3Q7OiZxdW90O0luZGVwZW5kZW5jZSBIaWdoIFNjaG9vbCZxdW90O308L0F0dHJpYjpEYXRhPgogICAgIDxBdHRyaWI6RXh0SWQ+bWV0YWwtMzgyMDFkMDEtMGQ3Ni00YjQ5LTg1MWQtYzliOWM2NmYyODgzPC9BdHRyaWI6RXh0SWQ+CiAgICAgPEF0dHJpYjpGYklkPjUyNTI2NTkxNDE3OTU4MDwvQXR0cmliOkZiSWQ+CiAgICAgPEF0dHJpYjpUb3VjaFR5cGU+MjwvQXR0cmliOlRvdWNoVHlwZT4KICAgIDwvcmRmOmxpPgogICA8L3JkZjpTZXE+CiAgPC9BdHRyaWI6QWRzPgogPC9yZGY6RGVzY3JpcHRpb24+CgogPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9JycKICB4bWxuczpkYz0naHR0cDovL3B1cmwub3JnL2RjL2VsZW1lbnRzLzEuMS8nPgogIDxkYzp0aXRsZT4KICAgPHJkZjpBbHQ+CiAgICA8cmRmOmxpIHhtbDpsYW5nPSd4LWRlZmF1bHQnPm51Y2xlYW4gbG9nbyAtIDE8L3JkZjpsaT4KICAgPC9yZGY6QWx0PgogIDwvZGM6dGl0bGU+CiA8L3JkZjpEZXNjcmlwdGlvbj4KCiA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0nJwogIHhtbG5zOnBkZj0naHR0cDovL25zLmFkb2JlLmNvbS9wZGYvMS4zLyc+CiAgPHBkZjpBdXRob3I+TmlyYW5qYW4gTmF2aW48L3BkZjpBdXRob3I+CiA8L3JkZjpEZXNjcmlwdGlvbj4KCiA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0nJwogIHhtbG5zOnhtcD0naHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLyc+CiAgPHhtcDpDcmVhdG9yVG9vbD5DYW52YSAoTWV0YWwpIGRvYz1EQUhkWjczZ1hJRSB1c2VyPVVBRXItTHZxc2h3IGJyYW5kPUluZGVwZW5kZW5jZSBIaWdoIFNjaG9vbDwveG1wOkNyZWF0b3JUb29sPgogPC9yZGY6RGVzY3JpcHRpb24+CjwvcmRmOlJERj4KPC94OnhtcG1ldGE+Cjw/eHBhY2tldCBlbmQ9J3InPz7ADSTdAAAgAElEQVR4nO2dB3wTV7b/xzaQzW6yydvs27fvv9n23r7NlpdNwTY2xsaUJEDqZtPzyKZsCqSBewVMJwVIKKGEDgmBEHpJoZOE5tDcZFXLBdu4yt2WPP9z75WEsGVpZjSSRvL55n74OLY0c+fOzG/OnHvuORyPIAiCBB2cvzuAIAiCyA+KO4IgSBCC4o4gCBKEoLgjCIIEISjuCIIgQQiKO4IgSBCC4o4gCBKEoLgjCIIEISjuCIIgQQiKO4IgSBCC4o4gCBKEoLgjCIIEISjuIuim+LsXCIIg7kFxF43FYmlvb29tbW1paWlra+vq6vJ3jxAEQXqC4i6C5ubmyspKrVarcqC4uLisrAz+5O/eIQiCXAXFXRBgoRuNxqKiooKCAlUvCikVFRXotEEQRCGguLunoaGBKTiz03uLOwN0H/Sdt7nm7fi7+wiC9EdQ3N1gMpmKKC5k3dGER/8MgiBKAMX9GnrY2p2dnWq1GpTdrawzox7EvaqqqqWlpaam5gqlrq6ura3Nj0eEIEj/pJ+Ku1uHCftrdXV1QUGBEJvdUeKZa57BnDklJSXwBuCrg0MQBOmv4u4UMLEbGhrA9C4tLQU5Li8v12q1As323hLPsLtrmFHv70NEEKS/0O/EvbOzs6mpCUS8sbER1JxZ6M3NzSDodhW2I03Z+5J7MOTr6ur8PQAIgvQL+ou4t7e3V1ZW6vV65jaxCzf8pqysjP3GbnHLJeg9gL3Aq4DFYvH3YCAIEvwEv7ibzWaQdRUNVextidtl3TfA7lpbW/09JAiCBD9BLu4dHR1gm7OVR94zyUWJO8ZKIgjiA4JZ3Ds7O3U6HRjmSpB1BvQEc9EgCOIDglncy8vLxQYyeg82oQpd8veoIAjSLwhacW9ra/O3nl8Dm03t6Ojw98AgCNIvCDZxt69OqqmpUY7ZrqLibjAYoFf19fXomUEQxNsEibj3XnFaVVWlKHFXUX1na1Y1Gg10z2w2+2u4EAQJeoJE3BltbW1gGhuNRp1OpyhZt2PvFag8GPJowiMI4iWCRNxB1ktLS1nQOlugJOPiUm+A86sIgniVYBD3uro6lYB868oEc0YiCOINAl7ca2trA1TWmfEO/edtSSj9AhYVQZCgJLDFvbm52ZfJA+RFIeKOIEhQEsDiDoJoMBgU7lt3ix/dMmaz2WQy1VDgGdPU1ITPGAQJGgJY3JW2TEks8M5RUlLil6Frb2+vqKjQaDQ98hvrdLrGxka/dAlBEHkJSHFnBiarbupvifYIv2SIrK+vZx4h1gfHuiJM5ZmnyHG00aJHkIAjIMWd0dTUFKDiziI1fWkj2wUalF3I/HNnZ6fP+oYgiDcIYHHv6uoSXr3a7zAxZZH4Wq22paXF2+PT2+Lu6OhgtUpcdxU+UF5eXlVVVUGprKxEXw2CBBwBLO688hLIOIUJOks8ALJeXV3ty4WpsK+2tjaTyQSPE1BqgcNl77D9B4PBgCH5CBJABLa4AyBYCo+G1Gg0dvvXezX2YMvt7e2tra1gntsLw4IBbn9jEPWK41hukP0MgwzvSZjVEkEChYAX98uXLytZ3KFvpaWlXh0BeGaAiMMjxC7HPQrDygKbg4XR9uqxIAgiF4Et7mCoKtnnzgQRzHbeOzEnYKqXlJT0FnEvpdZhWYsxcgZBAoJAFXfH2A8l+9yheyaTiffCGlR4sKnVanb4vhkBPwbmIwgilsAWdyVPqDKz3Us+GbPZrNVqfemPYocDA85jsgQECQQCW9wVa7mzGUidTid7wDg78Lq6Oh8/1YqKivR6PRYYQZBAIVDFncECt30mcD3ovWvmIWEVl4xGo/eWApWXl/t+GhneFWC/tbW1uMQJQZRPYIs7T413UFLQU9+rPAsAt/+vvVQIiCAooDd8F11dXU1NTXDI8E7g+5lk+wHCUDc0NMh+dAiCyEjAiztPYwHVajWT2iIHvKdxGo2mubn5ypUrer3enpsFNL2yshJUzxtrlOAdBTYO+2UK68cYIfZqAn2Ax4zsh4kgiFwEg7gDnZ2dYCyXlJSA/KkpYNuC2npD3UDXjEYj2y+Y5yDloLzwr/cWKNmfXt44HAkwfcfIGQRRMkEi7nZAYbsoPF2i6Q0L12609na8eCOY3WQyMVNdUfPG7PXFe88zBEE8JHjE3anUGgwGeScefVzVmiVHk7H/csGCZzAmEkEUS/CIu1Pa29v7WunjmKaR/eDCNGZ/YnHrvjFX/RXyKAQW815ZWemDcUAQRBpBLu481Xej0cjCE+0zrvZkhxqN5sqVK62trWCHOq1fwWAKC5/0sSMCBFRp4s5C+GHcfJnbEkEQsQS/uDOampqqqqrA7jZQ4AfQzfr6ertYm81m+ACrPFdggz0MWBgMPCR82WFmucPjRDnibq/WBKOE6X8RROH0F3G343rOk9WMrq2tZWWj6+rqmpub/bgsEzRUIZnR7HVWy8vLcRETgiif/iLuTjU9IOYD4QHjd32Hdxej0QhPOzTYESRQ6C/iLopuB/zdF28FdAoH9o7rlRAk4EBxVzqlpaX+rUZSXFzM/DBKeNQhCCKQwBb3bgUjywGazWb/ZkazFxtBECSwCGxxD3osFgvLJ+MXZfdS1mIEQXxAAIt7a2trQ0NDo1KRK8amurraq9GQ9iRrjqH9bFmAwWBAZUeQACUgxb3bYfVmofKAXsmYdwUeEiUlJSytsTfEHWxztojXHtrPfum4CABBkIAjIMWd4d9KHX3BvBny5p8BkQX7XavVso0Xyje/CpuCtx94fsC/LLQffoBXIrnmDBAE8RcBLO7dNC+Y32PAe8D0F94qeLnDS0Di29ramM8HHmxGo9FDlYehA5sdswggSFASqOLereAC2dAfEF9vjwArQeX02Fm+dZWzQoB2WIIde0El2eN8EATxL4Eq7oympialWe7QH51O5z2JdNRfllash/3O5kLBJNdqtexPdom3T5my37PXCwRBgpLAFvfOzk5Fme3MJ+PLXLgmk8loNGo0GtYB0HSDwVBdXQ0jYzaby8rK7Okw7cDH4Cutra0+6ySCIL4nsMUd8Nz1LC92X4cv/RvMHQ/0jr9saWkBra+oqCgvL4enTk1NDco6gvQHAl7cvR0GLgFUTwRB/E4Ai7s92l05ljuLP/FjiuDe9JgjxflSBOknBLC4M9ra2vwt6VeBx0xZWZm/hwRBECTwxd2P2Vd6wNJsXblyhUcDGUEQfxPw4g6UlJQowTPjveVLCIIgYgkGca+oqFCCuKuoz91kMvHuxB3+2qFgcM0qggQBgS3u3QqrIm2va+Eai8Wi1+tVtlVFykGtVsPzqbq62vunDkEQ7xIM4l5fX68Eyx1kUavVunXIKO2B1AMYycbGRh49SwgS4AS2uDNaW1v9LYkEkMWSkhKBfTaZTEqYBO4BdEmj0SgqlBNB+iGW7m6Lx9ZVMIh7V1eXWq32tzCKi4NUSJ97gKGcCOJfuomyy1NHIRjEHSxNv0dDFovPKgMyqgRvkp1iGspZU1PDo08GQfwByDpT9tLG6rPlKp5qvWSCQdwtFotWq/W7uIMysqnIgHa7Y+4EBPE9oAlmEHb68xcFx/9j9iN/XfjPLloKrVuqwgeDuMO46PV6JYh7bW0tL9jsbW5uVpTbnU0IY2k9BPEloN1E1qlo5FcZnvxsRmhqDJcSHZI54qj+AvzSLNVLEwzizisjN6TYfJDKWVvLgP6XlpZ6+UQhCGIFFB2EmxnmTR2tUw+u+WnOWC4pMjQzfkD2KC5pSPbXq3gPXPBBIu7l5eV+F3f7CibhKOGZxECHO4L4DIvVCUNutIb2lqWndv73+89wieEh6cNCM0eGZAwPzRwB4j5qVQJTdmk3ZJCIO6tJ5Hf/dUtLSyB2mwEPp6amJi+dIARBeOpjsadprW1tXHBiy+2LXuSSo0JSosOyRoDNzmUMhxYCP6QN+/dZD+vrSYyGtLDIgBd3NlBVVVV+V0nYe3t7u6huNzQ0KMRyV4nsP4IgwoG73Wwx29+JDfWVc45u+vW8x7nECC4lGux0YqpTWbe3kIx4LjVmd9H3vFS3e5CIuxIqZcPexWZlATFVjtmu0WhwNhVB5KWbLEey3lZdFssh7bkXt70DJjlxwqQMDXWw1nu0AVkjucl3Tz24hn5RyrpCFHfZkFCmgy1lUsKcKi5fQhDZsc+Xdpg7dxV+G//xpDAQ7qRILi2GOmF6WuuODT4Adv24dam81GhIFHfZkCDuYCnrdDq/i3sxZqJHEFmxL0dq6WxfdXZfxNLXuJShXFJECKh25ojQDOfW+jVumUzilgEbv7GdzORJ0HcUd9mQVmCvtLTU7253trxWVJA+giBOIX4YWyTMFwXH71zyMpH15CgQdGKMu9N0B5/7cC49bkDWiPOXNbykgEgUd9kQK+6KWqeKySARxHMsRNfJHZRXpX/s0xwuJZpLGhKSOSLMpQfGlfGeMnTLpSM8mY9Fcfcf0sSdFfj2u7irxMdxIgjiCJP1po6W7G9W3zz9frYcSZS17sztHj7/xBZe0pwqirtsSBN3sJf97nNXCS4zgiCIU1i04tkyVdSyiVxCeGhaLFuOJFnZ7XOqKQeW85KiIYNE3JXg3IC9d3R0iO2/EjLMYBwkgngCc4ivzt1/49R7wWAPyxopZMrU0bfuXNwzQdwjX9r2Di9pHVPAiztDCYuYAAmLgJRQaQTEXa/Xo7cdQSTAvOEfn90XkjYsJD02VJwfJh6+cl32aM7Zw4CIe1LkY59M5ftntAzj8uXLSvBcS3BbK2EdEwyd0Wj0xnlBkOCGeUuWn94TljaMS48NETNxSpYvpUTf9v6zkR9NoOtUe+o7FfchY9amSOtbkIi7EgpfSMvN0tnZqQRxxxVMCCIWZrN/nn98QObwkPQ414uSnETCpMcOyhqx5NSO2+aPpzl+e4o7Sx82bPkbbHdiTfcgEXclpFcUm/KXYTab/V5vD3peUVHhtZODIEEI87Mf1p//SfZoLm2YKGXnMuLDQMqTIped3r0mdz+Lq+nDLTMkdsWbbI/9UdyVU6xDQspci8Xi3wwEbAUTijuCCIdNb5Y1Xrlt/rNccrTI1UnxRLUTwpMPfNRpMf95wXiyxMnZswEt98Ars9ej80oQ98uXL3vt/CBIsMHE/fnP54BGh2WNFKns8Vxi+LNbZsIWUg8s4xIG9/VsYBOqY2l6GQkEg7grpEA2iLuoAtkMFHcECSzYJOrOgm+51JjQTOGuGOJnD82IAzt9wq6FsIVvtD+EZcRz6XEhfcRNMnF/5rMZvKSl48Eg7grJrSjNuYHijiABBAtJbO3qiFzyCpc8RLirHT4ZkjYMngdzj37C05Tu/zP/WS5lqIst0Dj3iNd3kydBf8wtw9NoQn8poyPSapAqRNzR544gQmBm+2eXDnNpMX2lYnci01kjuZTon+WM23ThIE9qMJniV74Nwh2a6cqlQ9w1CeGzjmzgaa0PsV0NBnE3mUx+N9tVUpcC+V3cVRgtgyCCYZb7QxsyQJoFzqMSZU+KvHXuoydK8uC79e3N49am0oWsbr5OHh7JUevPfcX3w9wyTElra2uVsDwVBBpkWuwi/q6uLr/3HOPcEUQIbB61uKbshmljyJIldzkGrIExiRERS16Fb/EkrVjb3zdlcYnup2FZWoKwzPjcchXfD90yyimgypBQhrSjo8PvPccVqggiBGY+zz+xhUu4W4A608CYhPBHN2XXtJJ82u3mzvFbZgoMsGHFOm6d91hTRyvfb9MPlJeX+30FEwOMd5PJJKrzbW1t/u416bbBYMDcMgjiGnaPPLQuza1PhgbGDOeSoybuWsgeCebu7ld2vCfOmZMQ/vTm6bykrGF8cIh7SUmJQsQdulFXV8eLiVtqaWnxd6+JuGu1WhR3BHGBNUd3e/Nv332SSx3aO1uAg7KPCEmPC0mNmXVkE/tuh7nrxW3zuKQI4VU7Qqk/5+Mze/n+XCDb7yuYGNIqkSphNpjNFkioEYgg/Qd7iaUbc8ZyabF9iTv8nih7euzyM3vot0jJPWKzJ4RTZRcUYEM2njbspun3F1Yb+X5ruSsh8ZYdUWEn7AHQ0NCghNcOCbMFCNKvYEGQx/QXBmSP6mvlEVH2jDguNWbxyR08jV8EZZ+wcz7xxohJPsOyyty/Pp3tWto7dQCLOxNHJVi+dqAnOp1OoNmutFAfCSktEaT/wHJA7ig4Dtrdl9nOsvjOPUaWKXWau+DftC9X2JRdaFA8ZwuCXJN7gJdUPZUR8OKuhAJ7jkBPurq6hB9FZWWlEvoPbw/19fU8FshGkD5gIrv10hEu2Ul6Xs5WFe/5z+fwNi95zqF1NClYvEhlH0HzvD/T2E7qQ0i+JQNY3BnV1dVKKNPhSGtrq/D+GwwGv795sEWq8A7Bo7gjSB8wcd9d+C2XNqx3cVSi7EmRUUtfa2hvZjfRkpM7ibIzB7pgZbeKe1LkWs/Mdj4IxF0JmdwdEZXVXQkpz1S2qeCqqirvny4ECVSu+tyzevrc6fxn7M05Y3PLi9mHj+gv/GTKaC49VniKgqvKnhwVu+LNDgtxAHhiagW2uLNKF34XRztiA2Y6Ozv9XqmDwULdvX/GECRQYSErhdUlN02/v0e0DFPkecc+ZZ8sN9Xc9v6zXEq0qElUzlae6frsUccMl3hJq1IdCWxxV0J16R6IWu2phCB3O2JnCxCkX8HWiJo6Wn/37lOOce6spEbE4pfbujqYqf2PTdk0S7uIPO8OXvvwGYfX87YXBU8IVHG3LihobFSUT0ZFTWCNRuM2ZlxRoTJ22trafHHyECQwYbfto9bkMMQqp86ZuJCM4V+pz7LPrPnhAM3zLs4bA20AXZL63NbZbEeez30FtrgrLVSGAf3p6OgQchSXL19Wzmww9AQeljzOqSJIH7AYmKUnd9L8METcaUB6xFObc9gHShqqfj3vMbHiDk+IAbCdyXc/sjGrpZMsN5HlHgxUcWcobTaVIXxOVQmhMgzJZQIRpP/A3O6G+sqfzXiAFsUmZvvA7FFH9BfYB17YNpdLGDxAjEMmNHNEGPyQGPmPT6c2d7bxUtej9iaAxV0hBZh6ILzenkJCZezAM6mkpMQHJw5BAhdm+jy9eTqXGDEoexSXFDlmTRL70yHtD0zWewdKOpf1jPjQLDITG5I6NOub1dRlL5uy8wEt7m1tbQpxaPRA4JyqotbWqgTPFiBIf4ZFsHylPkPyPtIgmS2XDrM/PbwxU0gJDqu1njUiJDUGPn/bgvF7VSfZluV9aQ5IcWdDUF9frxyHtSNukyyyP125ckWBEwaiVmAhSH/Dflc/uD6de+v2iCWvtNM0A4d054iXJr1Psx0eBmGg6TQPQUhyFJcw+NfvPDH7yMbqZuLCNcut7HyAijuDpXFXmjgyQN+bm5td97+srExREwbMoVRTU8Oj2x1B+oYZ7+cva7mUodMPrmW/HLM2uUeu9tCMePjfAVkjrSWwqZ0OLTRj+O0fvrjo+y+YrMO95mE8e18EqrjDiOj1ekW5NewIUUmlOdwZ8LCBR6ZvzySCBB7MM7701M4TJWS1EZjtPTQ9hKl5YiQ3+S4q6PG3znt81OqE7G9Ww4etITF0OzI62XsQqOKunLWdTnGb+xfseqUpuwqrdiCIYLrBcuOt0vwCKcQRGZY5gqT8TYsFEz4kPe4/5jx639rkhH1Ll5/efdxwscJU0+WQKMZskd8P04PAE3c2InV1dYr1yahsKum0WLa9/wp0uKtoz1taWnx9UhEkAGHuFGNj9a/m/gPsdLIkNSX6lhkPgqB/Z8w3tTu5j8yWbpoLzBf2kxLFnT0SXTSeLv/JL8hXFauKQI5sTQZpc9iagOZyIzaVdHYIpDRgQWGB5D7L0s/euHAodbMD6e42d1tIs1i6LGbWOm0/QIPfQ2Pz/t3yXcJuL4neV4hvENsx2ZtCDs1rfZA4wr7ZdRedSl19dh+Y7SSbWHL0H99/5lyFhrfdPvAPuy/gjvCe+6UvlCjuAuguNRrVqmJNsdqxeejoAGnrsUG3rfdG1LaNFBepGuqdL2Uyd5m1Gg37mFq88S5LP/sC3odKS0vtXYWLkkq2WdqF2c3bL2509QQSYs+WLx+oQujulmUBvyBGfTyJSxrCZQy/YdqY02VFPC3TQbwuvJ8vesWJOwhBY3uLi2bqaL3SWPdD3oXca9sP+Rd1ao1kWxgktqCwMLfXZl20c/kXe22k+FJh/tm889CZMxfPqQwa6G2P/jd1tpXXVJ29dB62cDbvwoWCPN/3080uiovbO9rN3T0tILhkSxuqj+sv7C06ufXS4bW5+xef3D7v6KbpB9e9c+zTJSe3r8nd99nFQ7sKvj1pLKhuqu+8NmQetidZ5Zt7DaPrJq2gsFjaujoa2ppFdUze1tDe3Nopf3FE9opmahc65vBJLylpc2dbg4RhaWvuMHfynr04ut11fVtzu7nrTLlqUPZokkQsKfLVHe/ztLSeTEfvKQoSd5YF7cvi0z+eeu9NOWN/2ne7cdqYG6be59jgN4OyRs3as+qyvrSgqECUlgGFRYWlWsOaIzuun3JPjy07bWR32aP+9O6zlwrywfRmz5P8woIqQ3nKtkVc2rCbc8axT7ro/03TxsLT/uFVqXqN0ALfsvTTNQXEn1TYbCIl90CIi6pLlp7c8dbuD8etTf3D+89cP/VeGgYwjEuJJtZKYjg36S7u7TtJSAD8DL9JjuZSh4ZmxIMV86cF48euTXlz94ebLx6qMNVcPdEWi9PZiN6wm7PTYh6y9DU4kJunj3NxVbB20/RxP5oyenfht7xnhQ5cw67VhL2L4Vz/bMYDbnvljfZvM+6H68eeZ0q2Q6ODtvLMnoFZIwUNeM44uCr2q07x8g24/WBGr0oYkDXi5un3Cx8W+PDA7FHDV74Njxxe/MjYP33vmiS3uyYX29R77WHs32h/4OXI5igXShJ3emXsKfqOrMdNi4Xbpu8Wy6Vf00LS47i0mIEZceuO7qzQGQtExo+DaJbpSlYe2kail9J7brx3IzVwU6Jvnf3oxWvFvbqk/O0t87mEuwbQvMykOe0//RNJKJEUft+ySXqNTri4e95PFxuH955yXYm2WL33/LFph9YO+WgC3CdcYgRRcPgXBB02C9vMiA9lKzKyRg6wtbCsEdZoAbqUg3wSPk++ezec0BtyxsL99u7xzRUmWu9JWBAYe3WAN4a/zB9P4sn6Gk+HFgKfSR6yLe8o71Vxp1uesON97u07BsB5dNcrbzRy/Uy66/FN2bx84s7OiL7u8i9nPgjDGCJgwEPh1kuM+N/546014WTyd7N/o5e+xiWEk12IGRny+cl3PUOTeYkNIbf3PmbZREG7tlfFm/9/TR2tco2ALChO3PcWfU9OT8aIkIx4UY0s/UqL+XnOuK/PnijR6guKROg7E82PD33BpcUJ2Rc5nanDfjPn8Uu9xH3y1gVgww7MGuV2IwMyR8L9M2Z5glhx97CfToHhMmr1OrVm9eHtMYsnkLt68t3EEk+PYwsxYHhha3SzgrLc0cXZ5KTQRRzkUReSFMklDAY797Ud889VqHkqSa7NHJu4m/934QtcytCwTPdXBT3kmO35x3jvi/vEnQu4yYOFnGtvNJohNuKJT6bycov705tzaPYrocdF5hITBqfu/4iXyW51UNjXwTIIyxwpaXAGZ3+9irelchS769jlb3JJAnZNr3C4DJLY4XvtkpOAMsU9JkRMPdmrqe7JIzTqz+8+cy7/olatKRQ8v2oTzW3knUCIeIFapcb8Zs5jvcV9EhF3QWnhSG+TI+9bnmAQLe4e9bMHLKLmsr5027dfhn/4MnknAJON3h5UTEWfhb7knpj2MCxg7IBwZAx/fdeCulYT71IO7Jb7Xxc+D8aRkDSq9JCHfuEjcZ8Pj0BRKQBlbGQxZEL441TcZZmvZs7iHfnHbDWdhXcGHt5xAzLivyvJ4+XQd/vBDCXiPiRUZD0j1iVyCMlRa38glUiF67t918OWvwHGjYBdx7OSp6tz94nakQ8IKnG3XvFJEaM+ekun1jLlQnF3Ie7w/CsuLtartWnbF19H+jMklL0DeU2SSIYNsOXTh4Ox85t5j+0oOM73LQco7m4udfnE3VogobXxtveeokMt7hpg5aFjP5ooy8ocOcTdVrIua8Rxw0WeyK6IaR5ehLhb61mvOovi3jeyiDtnS5//4sYZoIMCnTP9U9xB2dU0SnLMikQYsdCMOGl3kZQbDw4/m6z4ANtq4bef830IMYq7q+tHVnFnz9e3d38AD10J9eFof0ghofeObeY9HnlZxJ2zecN/M/vvmtpyXtgrhWRxR8vdFXKJu3W4k4fk7FohMHimH4o7vNMQm12je2hlCqkZRt3ZsguQ29NEyxRETD24hnemCCjurq4f+cSdqd4R3Xk6CS+xP2Tk04bdPG1MQVWJh12SS9w59shJjIhc/ApbL+r2vQLF3SvIKO4kZiM9bkB63JrDOyr0RpBdFPee4l5UBPt9bkMO2OxCMlA72bjDxCkZcDq/JOFMhUEnE8PX5hLfaA/bKsjEHVRgYNYoudqPptwD7z2swJsnvhD2zQ5z15DFLxMllXQxWC9parw/sC6NV4y423o1+EnbU9B1t1DcvYKM4k5HHOyImFumjTlw5pjRXfBMfxN3GA145s3as5oou/g7J4zOtXLpcSTeMTWGeFdYaGZGHJ01FbdBeqaG/XTKPbnlxfy1sWtBJe50fo9762/c23fI0sIm3829+t+P0jJAnog7O5ZZh9aBAkpzyFxzNqnzfT2dxpS8nEdecedI7Wl4yxmc8eUKt71CcfcK8oo7Z/O4/XHeU7l5F1wHz/QrcS9SFWmLNWcunfvVzIdhqEXFRZBoyHTiSCHXfUY8GI+/nPP3Py0Y/4tZD18/9V4y4AnhcKGHsMEXvFn27hy//A12JdhvsKARd1ayJ+qjCXOPbpryzeppB9d43qYfWpv+5YqttLfKgP4AABivSURBVAyQ5NhqW2pyzQ3wHpAWG+JuhN2e1lA6/r+Z82hZ4xVe6lNHdnG3dixpyMdn9vIuJRjF3SvILu5W1UiKjF/yukatLqa+CBR32Ei53vjqp3NZklIxtwdcxEPCMobfszpp3Q8HThkLSuorWzra4I2+uaOttKH6TFnR/BNbYpa/OQC6lxIl6gWfFpMcsu3SEd5BlING3MlnJt2ZdmA5r7D7n4nvfasTaaEJNwdCHHHJUW6d8mE07vuFz+fy4tcQWXtl+0GsuLvQDRY8c11m/GHdeb7v4BkUd68gUdzT41xfbSx45rn1OSCLhX04Z/qPuMOOdGrt4R++v3HqfXT2TOg4M6t87NqUi5e1Lk4ik+Nj+gt/WTBeYD1JhztkSPSSV9kWuh22FiTiPvmut3Z/wJOMNO2dli65midB5dZMA6d3gbK7fxKnx12fPWrsmuSwdGEXXsrQfbQ0qISzIN1yJ2rQ50VCF7gN/dWsh1U1JDWe06FDcfcKUsQ9PW5Q9uiB9Ac3o588ZMrOZZf1pfnO9L3/iHtBUeFlQ+mM3R/DgAg329kAvrrjPXbtslSRtry+tkarhdlTgzV3tj2yPgOeBwOzR7HSkULagMz4M6WFvM3iCypxn3TXpD2LeMXc//ZMA/858yG4SFw7ZMhDOjFizGri349Y9C+3qsfcULfPH2+StCJfmrjDx64nziVXx8Je5Qcv+ldDG6mC2dtrhOLuFcSKO72No29799nEzxcSJ4DLN7KQjLjQtNiVh7Y5DZ7pN+JeVFhUVKLVj1ueINwnw4INXqJv2Waasd3tqWSXeF1b0x0fPM9NujM0OYpVj3TdBqREc6//OZku42ZbCCpxl89yl2U9Knt8Pr15usB51NCM4cf1ZDXQroITcC7ceufZZZO2fxkvfs2qBHEnipEaM+Pw+vAPX6QBYH0eEevYPzZm8c6CZ1DcvYIkcR/62zmP69RaEtKX6CrwgwXh/tvU+/adPlraK3imn4g7KLtWrTl1MfdnOQ+QHFsCBjmUvl///p0nK5vqeDEuVHY2i64YPzq5Y9XZvR+f2eO2wceWntzxpfq0fSNBJe5K8rnbMg0cF5JpgKnhK9vf422dfxjeydz76KXnJJAg7uQziRGfXTykri2/IXsUtd/7/BY7opR9H/G9gmdQ3L2CJHEnypVXWACaNXzJRNch2yx45g/znjibd153bfBMPxH3ApoxeP3RnTRs0f3X7bfB/ONbeJp6V9QJ9bxgQtCIu1zRMjmH1mZ+tfICnfaQbL+zk1LbahKSaYCO57BfzHjQUF/J26Qwt7z4OhBQlw5uzp6TYBnLSSCitxLFPWkI2Afwrc8uHoZrIIR1vs+7jwTPLD+9i79WkVHcvYI0cf/t3McvFOTpNbrcvAu3vePmYmUet9jFE9TFoHXFdkntJ+IOPazQGxcc2EgufSFCSY2v67JG52ryeUlqYqEFOkQ1jHN30UIn3cVNuG3V2T28BzpiyzTwoZBMA2xd0jtHP+Ftys6+Pgm+LsCfw77+/nFxOQkkiztLEwa8d2yz+1f59LhBGcO/1uQ69g3F3StIFve8wvwiVVGJVvfV2eM/zxnnOnabBc88u25qqUPwTP8R90pDWfbOZQId7tQnE333ghcNer3A8hryElTiLscK1euyR4Mdven817zUJUKiMg2wF447Fj7H6j1ZA5noM77cVPOr2Y+4nYm1ukNF5iSQLu50nXM7LcP0+o75rh8/LHjmP2c+WFhdYh8ZFHevIFncqXKpiVmqM647uosFz7h8IyOxHxnbl9LMM4Vyi/t8UeI+ZoUEcf9CoF+lt7hXG8pf/+xdET1Mirx/ZbKuWNNoauRlrfgjhCATd88bS2O78dxXvCQdEZtpgEVJ2SqfXN0d+3nRd5+DVe422pUZ7w+KyUngobh3kpK/3V3d5nFrkmkPXU6uJkXe+cELtTT7tGP3UNzlxDNxJ2WmC4oKQK9n710jIHiGVM9ZdnBrhb40v7BQNnE3lJPQncRwweI+ZPSyt/VqrcDUxAW0n9BtgdOh1iGyFeuAr5frjM+un0YyhQmIQCeLthPDn9uQU6YxlFWU+/6SQHHvpSMeibst08B6oR6VxIixztIbWMsfms3hi14SIr4sJ8GGc1/ywl44PBR3ezzulZaGvy38J11v4SZ45uH16d3XzhKhuMuJh+JeZJM/0K+Jm+e5zprC3hZvmnLv7lOHS7WGS4X5nos77LrSUDZt1wqBIeRWp8fCF4XIul3c6dNrNXl6CVA6uhY8+i/vjYenV7HK6pb51yezxVjuEf9YnWHU6lXq4q6uLh9fEkEm7p5XXwoj1buipYm7qEwDbLolNGP490Yy3WLuNl9d0EBbl4VcDCQsMjlKQNICW04Ck6CcBJ6Lu/0cFVQZfjnjAVLX113wTMKexY6jiuIuJ7KIexH9z6DRPbAiyXW4Kwue+a85j52++IOmWA36RcvXeSTuFXrj/C8FT1daN+K+Bp4d9nKQIPjlgB5j1NBFr7G87ezrqV8s4pLChT1+yLtF3JLXSWaewsLGRl97ZoJM3DmRtUD7KFgavp6awGJ1RFSmAZpPePDruxbyfce/sg0+vCFTqHNm8uAXtwnKSSCLuNtP09eas4My4ty7ahMjl5zcbv8WirucyCLuKlqDQkNd8HcteJ4Y0X1fduSCS46M/vDVoqIisPdXHNwmzZdtz9lSqjOsOizYIZ5BsyFOG5t76Tx0WIhnhlnuL2ycIc6tb5uzZV+ft2+tCKFMi/nPWY/8kHcReldeLsUz0y0Wx+8Gk7jT1dQ35Yz7ac5Yye3m6eMGZo3cfPEQL3JC1ZZpYLeQTAPsvfaWmQ8WVRvbujrr25ob21t6t/q2JtCyE4aLZATchUVytpwE+wXkJJBL3O0/rzizmyq1S1ctTRK+X3WKdQ/FXU7kEncmgnqN7vj507fOfMTNGxm85yZFPL46o854ecXBz1k5c4G77iXuZPHn1m8PhFi1W8ANT9vm4/uMWkNfeW96ADZ4xAcvU7eM+8uO+lXCn1iTyfLqiHXZ227I6GXfbIWHHzx+xHpmMM6dNbpC9W74PHyrrrXJqVYKbzAgonprzTRQXykk04C10UfRv8144MacMS4eNvBX+Ax9D3CV/+OqCCZH3b7AfU4CGcWdtz0F0w8sp1W/Xa6DSY35xfT786sM8PnoZRNR3GVDRnEn+l5IhGzbd1/9JGu0aw8jfSOLyNm9YsuJ/bBroZLnNJWuWvPd+TM3ThsjMCeXNanZhhySFMGduNOHh27n9wdDyXfdpEtzPLTJWxdUGspgQMB412u0X505Psi6AsX9FqyemcUTDVpdfkFBfX09L0ay27s6L5tqhbcKU82V5gb714NK3CfdNXnvNV5dn8HcIM8IzjRgbcSJFCPAWSTolrFekCwnwQE3OQnkFfdu2+PtqU+nUX13Ezzzt4X/rGlpHPHxJMERwyju7pBX3FXExUy8EB9+tZlYK+QrzrdJ545if5w16om1WQOzRrnOQea4a6cVjjTF6qgPXxFoWbP333+f8VDupQs6tcZFRRHYRV5hwZWS8hc2zhSXqjc9dsPR3aUObwZg+4cvfElgDzmbvs/eu7paX6YvMQg5laD+zFx6ads8Ln34DdPG/njqfW7bT3PGwai+tftD/mrQcVCJ+9t7yKF1Wrp6TE6KbSK7KiLTQO9bQ0gTtUG4vwZmxH9vdJWTQF5x523mSFNHa9TS11xPObDAzfvXpkZbdy0kbAHF3R2yi7vK5qRO2fahO0EkHrcQMEOEXf0uKhxV6ksnfDpP4IylTTqjmFtcp9HmFxUQA1vFmoql+oLNgjTXlFQsO7hFuM+H+fR/PuPB3LyrPn0a0lP61tb3hddgYg+/G6aMXn7w82pjRWdXJ9yTTsuVddsSRrJT+cF3W7nE8BBiAMYKaeSTSZHb867qsofi3mXpGeMhl6r6V9ydNec4ZBp42m2mAd80e04COqDOOy67uPO21xd9/eXfz33M9VAQ/3vq0FDBR4Ti7h5viDvLYA5269Nrs90ER4rxkrsQ9zJdycpD2wQGzNgujni4gh9bk3H20vkKvdGoNejVWk0xyZCgLdaUaHQV+lKw6xd9vfmmKfcSd7mwLbPZ1NFL39RrdPbZWnhUGLX6rSf2hwhOL2M93vRhAzPipu1Y0VBP3CZMNbrp1czU3JaHnfzb2tmesHdpCH1hCqGlt9025vH89dx/ODpkJYv79vzjvPIsd9+7ZaypAvYIyjTgs2bLSfAZ38c58oa42/d1srTgxuzRru8jseXJUNzd4A1xV1FxV1OhHLb4NdfLGYS3vsQdfiguLoZf3vbO03QiV0wpjJSoW6Y/8OaW9z89vu9g7rcX8i/lFeZ/f+Hsju+/WXBgY+QHr5ANprsvhNZjmwsObCjXGx0dPiD0OrU2fskbolK6k0LYYFmnRA9e9PLK07trWhqdGl2a2vKF326948MXuYTBxPYR3FvmjZ1+cC3vcMNLFvdN57/ulmPqskezr2D074Rqj9bQ3tLc2ebkhrqaaUDQ/IrP2tWcBNXOcxJ4Sdx5m5Nq88VDHLXNhd9N7naN4u4SL4k7M1fB8j2bd/5/5j0hy8upC587cwRN37VSlHRaL5G0YWBrh6QPH5Q96j9mPvzbOY//mBUmTY1mS0XEvQ2kRv/1vWfh2ItV1/SwsKgQjPft338dlhEv6p6n9jV5yeASI34+66EhS197eEPGxJ0LMr5c+er29/6+MSvqowk/nnofaHRIchSItfCNsywfv53z6JWWa0LpJYg7azBuHgYdOjbY1A3Txtwy88HiK0aeipG/QiGdBUfeDx0YvSrBVruK5x1+6LCYhyx52XVAsF+aNSfBeuc5Cbwn7rytwN7cI5vIOm05/FQo7u7xnrgzzQVFO3D62C1Tx4itCt3Xrp2KO9jF6mL1+fxLv5v1qCjjnV4l8dbrOD0Wtk8a/JAed/X3wm+eTLJ2fO6e1RW2/Dk9RoPkIVg3VWC8fI9LmShFWgzcS6RS9qS7ubfvBI0jP4Pup8fCfSu6t7TQz6oze/hr39MlizsZN8+WCzm2kDRyOgZlxhdWk/lkS7fFX4uY+lrWFLX01R7izsz2WYcFZRpgDQ7Ew7xmrA3IFLQ7FzkJvCruvM3//soX78Lp8/xVHsXdPV4VdxVdn1mhN64+vCMs3c1yNYG7diruKpvnfdFXn4LtLOEpEsKiFKidHiLSuGaNLc6KXTwBbHanQ1FE13nl5p3/87vPSjPrmJccdjTA1mAjodS9LnZTA7NHcZPvesm6drFHDhOJ4u75Qv9r5gMyRnDpw6/LHl1ocyP4K/1AHwkJooZ+NJF3qD3LxOuCsEwD9quOPKHf9igjMWlv/Y28ugnNjUFyEpSbavhr42u9Le5sX3Bd3bMqQVx4aJ+7RnF3ibfFneg7zSxGKogKy83ietd9ibuKuj7K9UYSNiMsT4CMjVypKdG3znz4uwtn9RptYR/5JqGHBo3u2LlTv539KIyGX2bbQFAGEGW/O2bZxCY2jyqTuMvdT5r7O3uUh+LujcYCVaM/muhouYvKNMBaWEYcHM7Mw+unelBLBL47++jG8Z/NJC+dAk5WXzkJvC3uvM2MqGyq++uC/4MvenL9o7i7xwfizsxqkN2XP5ktPBawr127EHcWnQLW8X3LJzPXng+EKcSm7Ddkj958Yh+8PbgInFfRdV6lWsP+M8d+MeMBsPSpl9x36hlKymGP4CbdBdZTXa+EqwwUdyHD2EPcRWUa4KzZH8MfWp/Oy7CimGfjE7XkFYHLO205CU7x10ykW/GeuNt3d7FS9+90gYXkqTgUd/f4RtyZ7OrV2jHLJrsuy+d21y7EXXU1Skf93IYZcIGGpMXAG7T3ghbI8wMGLTH8d3Me23XyIKi2a2W3P+qMWv3hH76L/OBlGI2Q9LgwSa4VcTdDxogB2SNDUoZyiZHjt85uoZEeTjN9o7i7H8xrxZ3ZvwbBmQbYof0oe/S5CjVPylx0eFi8u62rA7bzZfFpgdHATnMS+EbceZuvHx4tA9LJMgtprloUd/f4RtxVLLOYWn2pMP/29/8p0eMsQNzJjlQkUqVMZ5i9d/Ut0x+EKyAkfRjsjgqoXPd2vHVr5PkRO3ZF0qmLuaDsbpMZOOq7XqODl4zXP3tvIL1MmcTLrqT0xYIeO7yzT7r7d+8+yapAWOiSKKeXBIq7gAvAibg/85nQTAPMMZK8bykvsoa1C1gfniBr/V0VyrimD9fmJPCZuPM22Vl6cgdd54ji7h3YKO9XnYR7aVDWaLeT8oOyR3Ppw//wzlN5RQUg1iTCXDCFRYUlWv2xcyf/Hxg4aTHXZd8jKh6A7fq/5j2VV+hm1yr6rlCuN56+dG7iZ+/eBC+AyZEhKUO4DCKgZB4yc2SosInTENtcayj9IrSQzOFgH8GFxaXHxiye8MnxPSDrtPZ3oZjBKCbhksXFFXrj/jNHn1ybff2Ue8CKp3YfufFAkaVN7dpnhtl0K8mHQwNsfjXvseyvV9XSqEeL87WuVqzibjHf8eFLXFrsddnurwpvNLga4TT9ZOp9RdeGQr656wN4+bh+yr1+6dVAa+G9e+BMxS5/s9umqrsLv+VSYuBPcIG5bvAZ+O7v5z1e3Xx1YZrnsEd1QZXhp1Pvg4civchddWNAJnwg/rqsUSeNBfTrFns/4la8BT0UcnuScUiJWf+DlGTI7Gwm7VsKz5hB4q8xtmtWvhXF3TlsiEkSjDf+GvL2nW7n5UMm3cm98ZdfTrnvXN4lVVFRQaE4LuXnGTX6T4/v+1FaHPfW7UL22GPXv8i+91zexWIBu84DA1+lKtMajuR+l7V96bBFE67LGs0lRHCT7iIRhCnR9izBzBJnUSgD6b+h1Ii2vcrEkamq5CEksAG+C3fmnCee3zBj/ZGdGpW6RK3LL8iHJnIkCAUFBXn5+bpiTanGsP/UkZc2zvzvuU+REMDJg6nQDyVBF9TIssXGjGRmeKit0W5fjZ8JY/Fw6bTDCYOJ/zdzxJClr318Zk9jWzPP8s+4z+tNbvN2c9cf5jzKTfwTKQ/tYSyHpEaujbduH5gQnl+p462hkOQefm3rLO7l3w8gQSZ+6JVjyezBC8Z3UUmtMNX+btbD5PcsUNVlCwWz4O07Vp/dy0utyOr6Xp7yzWruzf8NE9ITuKTfvD3yg+fbujp522MGNhG+4Dluwh+FnPcwMg5/XH5qFy8h071tj49tyuZe/3PoJBFSYN/1spM7JOzaqyhI3Nn4FteUTvlmlZCp+ZyDa7O/WbXwxJaautqG+oZ68Vypq+1sbt2ddyL9qxXTD60VHhXAdr1AzK5r6+pqamuaGk2Wlo4WU1NeqWblqd2J+5Y8sD7tD+8/+6Op91iDoEHo4ZZLDCfaTeLHqbYmR4FpQEPIR/xi1iMxy994adu8OUc2fl10+kptjbmlvaOptY5sv1bCIFzbyVrYSKup2dzcDj+f0JyfdWjDvWuSfj3v8UF0xTbpD1z6INYJ4eS2hK7CbQndg39JtyNIz9ln4Of02IHZo26d9xi8oS85uT2/Sm9Xc3PfrpjegJguPbk96+uPYdglB3J42KZ+s3rG4XVXWqwWLuv83qLvUw8sm35onb96RS7FQ2szv1r58dm9bGw/vXAwZvnrD6xLG7Mm2XUbuzZl5MeTX93+njf0iD2V61pNT36ac8+qhLFrUtz25/51qWCnH9Tk8g4OolVn98LR5Qi4N+EzGV+tPE9nDoRfWlc7zMryNTfMOrxBbLwQ2/U5qbv2HgoS935Lh7mrpL7yqP4CiMWWS4fX5O5b9P0XoN0zDq1f8O2WFWd2bzr/zc7CE19rzl68rG1qbxWbF9Bz2ro6tLXl+4tPffDdtsl7F/9r2ztPfzb9oQ0Zo1ZNHrJ0wp2LXor6aCL8/OD69Cc/nfb853NB8sCG+rL4jLqmrLWzw74dli1SSdd/UNEtn99cFsSeZ7iw5X2BELt3H9d/9zaKE3d49ImanSeZ/zwD7gdpgQGe7drCUm5Ju5xglGgVYIuHx+4aM+1kt8sudjO9FtZbKYdKga97GMUhS+sxFJKvHNmbo/XdLaZZ+s4o6Tnd9BVHeGc8P++eXGOsw51SrzQPd+0NFCfu/Y1um8sPlMJM17Uz0acXmdmWc5GkXaSuDFfTj97sYTebRaT9sVj66In1qWV7blkzAweXNYQggQKKO+IRLswuBEH8CIo7giBIEILijiAIEoSguCMIggQhKO4IgiBBCIo7giBIEILijiAIEoSguCMIggQhKO4IgiBBCIo7giBIEILijiAIEoSguCMIggQhKO4IgiBBCIo7giBIEILijiAIEoSguCMIggQhKO4IgiBBCIo7giBIEILijiAIEoSguCMIggQhKO4IgiBBCIo7giBIEILijiAIEoSguCMIggQhKO4IgiBBCIo7giBIEILijiAIEoT8f8sydBb4lmbmAAAAAElFTkSuQmCC"
+                        alt="nuclean logo"
+                        class="h-14 sm:h-16 md:h-[72px] w-auto object-contain bg-white"
+                    />
+                </div>
+            </a>
+
+            <!-- Navigation Links -->
+            <nav class="hidden md:flex items-center space-x-1 lg:space-x-2 text-sm font-medium">
+                <a href="#monte-carlo-intro" class="px-3.5 py-2.5 rounded-lg text-slate-600 hover:text-nucgreen hover:bg-nucgreen-light transition-colors whitespace-nowrap">
+                    Monte Carlo
+                </a>
+                <a href="#reactor-modelling" class="px-3 py-2 rounded-lg text-slate-600 hover:text-nucgreen hover:bg-nucgreen-light transition-colors whitespace-nowrap">
+                    Elements of OpenMC
+                </a>
+                <a href="#waste-management" class="px-3 py-2 rounded-lg text-slate-600 hover:text-nucgreen hover:bg-nucgreen-light transition-colors whitespace-nowrap">
+                    Reactor Waste Management
+                </a>
+                <a href="#github" class="px-3 py-2 rounded-lg text-slate-600 hover:text-nucgreen hover:bg-nucgreen-light transition-colors whitespace-nowrap">
+                    GitHub
+                </a>
+            </nav>
+
+            <!-- Mobile Menu Button -->
+            <button id="mobile-menu-btn" type="button" class="md:hidden p-2.5 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-nucgreen" aria-label="Toggle Navigation">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Mobile Dropdown Navigation -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-4 space-y-1">
+            <a href="#monte-carlo-intro" class="block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:text-nucgreen hover:bg-nucgreen-light">
+                Monte Carlo
+            </a>
+            <a href="#reactor-modelling" class="block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:text-nucgreen hover:bg-nucgreen-light">
+                Elements of OpenMC
+            </a>
+            <a href="#waste-management" class="block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:text-nucgreen hover:bg-nucgreen-light">
+                Innovating on Reactor Waste Management
+            </a>
+            <a href="#github" class="block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:text-nucgreen hover:bg-nucgreen-light">
+                GitHub
+            </a>
+        </div>
+    </header>
+
+    <!-- Toast Notification for Clipboard Copy -->
+    <div id="copy-toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 text-sm font-medium border border-slate-700">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+        </svg>
+        <span>Copied to clipboard</span>
+    </div>
+
+    <!-- Main Document Container (Expanded Width for Full-Screen Desktop) -->
+    <main class="max-w-7xl w-[92%] mx-auto px-2 sm:px-4 py-8 sm:py-10 space-y-12">
+
+        <!-- Hero Title Card with Featured NucClean Logo -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-nucgreen via-emerald-500 to-slate-300"></div>
+            <div class="flex flex-col items-center text-center gap-5">
+                <div class="space-y-4 max-w-4xl mx-auto">
+                    <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight leading-tight">
+                        Exploring OpenMC Monte Carlo Simulations for Nuclear Reactors
+                    </h1>
+                </div>
+
+                <!-- Centered Prominent Brand Logo Showcase in Hero -->
+                <div class="w-full max-w-xl mx-auto flex items-center justify-center bg-white rounded-2xl px-6 py-5">
+                    <img
+                        src="data:image/png;base64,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"
+                        alt="nuclean logo"
+                        class="h-24 sm:h-28 lg:h-32 w-auto mx-auto object-contain bg-white"
+                    />
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 1: Monte Carlo -->
+        <section id="monte-carlo-intro" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10 space-y-6 scroll-mt-24">
+            <div class="border-b border-slate-100 pb-4">
+                <h2 class="text-2xl sm:text-3xl font-bold text-nucgreen tracking-tight">
+                    Monte Carlo
+                </h2>
+            </div>
+
+            <div class="space-y-4">
+                <h3 class="text-xl font-bold text-slate-800">
+                    What is a Monte Carlo simulation?
+                </h3>
+                <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                    A Monte Carlo simulation is a method for predicting the odds of different outcomes by running the same scenario thousands of times using random numbers. It is named after the famous Monte Carlo casino in Monaco because it relies on randomness and probability-just like roulette or dice.
+                </p>
+            </div>
+
+            <div class="pt-2 space-y-4">
+                <h3 class="text-xl font-bold text-slate-800">
+                    Ex. Estimating pi by throwing darts
+                </h3>
+                <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                    Set up a 2 ft &times; 2 ft square (area = 4 sq. ft.). Inside the square, the largest possible circle will have a radius of 1 ft (area = &pi; sq. ft.) The ratio of the circle's area to the square's area is &pi;/4. If we simulate throwing darts randomly at this square board, every dart will hit somewhere inside the square. Since the darts will randomly land either inside or outside the circle, the ratio of darts that land inside the circle will roughly equal the ratio of the circle's area divided by the square's area (= &pi;/4). &pi; = 4 * (darts inside the circle / total darts thrown).
+                </p>
+                <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                    Now we can run this Monte Carlo simulation by writing a simple Python program:
+                </p>
+            </div>
+
+            <!-- Python Code Block 1 -->
+            <div class="rounded-xl border border-slate-300 overflow-hidden bg-slate-50 shadow-sm">
+                <div class="flex items-center justify-between px-4 py-2.5 bg-slate-200/80 border-b border-slate-300">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-nucgreen"></span>
+                        Python
+                    </span>
+                    <button onclick="copyCodeBlock('code-pi')" class="text-xs font-medium text-slate-700 hover:text-nucgreen bg-white hover:bg-nucgreen-light border border-slate-300 hover:border-nucgreen-border px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        Copy
+                    </button>
+                </div>
+                <pre id="code-pi" class="p-4 sm:p-5 text-xs sm:text-sm font-mono text-slate-800 overflow-x-auto leading-relaxed"><code>import matplotlib.pyplot as plt
+import numpy as np
+
+def plot_monte_carlo_pi(num_darts: int = 2_500) -> None:
+    rng = np.random.default_rng()
+
+    # 1. Generate random (x, y) dart coordinates inside the 2x2 square
+    x = rng.uniform(low=-1, high=1, size=num_darts)
+    y = rng.uniform(low=-1, high=1, size=num_darts)
+
+    # 2. Separate points into two groups: inside vs. outside the circle
+    # inside = (x**2 + y**2) <= 1
+    inside = (x*x + y*y) <= 1 # squaring with multiplication is slightly faster than raising to the power of in large arrays
+    outside = ~inside # '~' flips True to False and False to True
+
+    approx_pi = 4 * (np.sum(inside) / num_darts)
+
+    # 3. Set up a square plot so the circle doesn't look stretched like an oval
+    fig, ax = plt.subplots(figsize=(6, 6))
+
+    # Plot inside points (blue) and outside points (red)
+    ax.scatter(
+        x[inside], y[inside], color="#1a73e8", s=8, alpha=0.7, label="Inside Circle"
+    )
+    ax.scatter(
+        x[outside], y[outside], color="#ea4335", s=8, alpha=0.7, label="Outside Circle"
+    )
+
+    # Draw the actual circle boundary (center=(0,0), radius=1)
+    circle = plt.Circle((0, 0), 1, color="black", fill=False, linewidth=2)
+    ax.add_patch(circle)
+
+    # Format axes, limits, and labels
+    ax.set_xlim(-1, 1)
+    ax.set_ylim(-1, 1)
+    ax.set_aspect("equal") # Crucial: forces 1 unit on X to equal 1 unit on Y
+    ax.set_title(f"Monte Carlo Pi Estimate ({num_darts:,} darts): $\\pi \\approx$ {approx_pi:.4f}")
+    ax.legend(loc="upper right", framealpha=0.9)
+
+    plt.tight_layout()
+    plt.show()
+
+if __name__ == "__main__":
+    plot_monte_carlo_pi(num_darts=10000) # you can change the number of dart throws by changing the number.</code></pre>
+            </div>
+
+            <!-- Interactive Monte Carlo Square-Circle Simulation -->
+            <div class="rounded-2xl border border-nucgreen-border bg-slate-50/80 p-5 sm:p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                    <div>
+                        <span class="inline-block text-xs font-semibold uppercase tracking-wider text-nucgreen bg-nucgreen-light px-2.5 py-0.5 rounded-md mb-1">
+                            Interactive Simulation
+                        </span>
+                        <h4 id="mc-plot-title" class="text-base sm:text-lg font-bold text-slate-900 font-mono">
+                            Monte Carlo Pi Estimate (10,000 darts): &pi; &approx; 3.1416
+                        </h4>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs font-medium text-slate-600 bg-white px-3 py-1.5 rounded-lg border border-slate-200">
+                        <span>Inside: <strong id="mc-inside-count" class="text-blue-600">0</strong></span>
+                        <span class="text-slate-300">|</span>
+                        <span>Outside: <strong id="mc-outside-count" class="text-red-500">0</strong></span>
+                    </div>
+                </div>
+
+                <!-- Interactive Controls -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-white p-4 rounded-xl border border-slate-200">
+                    <div class="md:col-span-6 space-y-1.5">
+                        <div class="flex justify-between text-xs sm:text-sm font-medium text-slate-700">
+                            <label for="dart-slider">Number of Darts (<code>num_darts</code>)</label>
+                            <span id="dart-count-label" class="font-mono font-bold text-nucgreen">10,000</span>
+                        </div>
+                        <input id="dart-slider" type="range" min="100" max="25000" step="100" value="10000" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-mono">
+                            <span>100</span>
+                            <span>10,000</span>
+                            <span>25,000</span>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-6 flex flex-wrap sm:flex-nowrap items-center justify-end gap-2.5">
+                        <button id="btn-throw-instant" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-nucgreen hover:bg-nucgreen-dark text-white font-semibold text-sm shadow-sm transition-colors cursor-pointer">
+                            Throw Darts
+                        </button>
+                        <button id="btn-throw-animate" type="button" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white hover:bg-nucgreen-light text-nucgreen border border-nucgreen-border font-semibold text-sm transition-colors cursor-pointer">
+                            Animate Throws
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Responsive Square Canvas Container -->
+                <div class="flex justify-center">
+                    <div id="mc-canvas-wrapper" class="w-full max-w-[540px] bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-inner">
+                        <canvas id="mc-canvas" class="w-full h-auto block"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: Elements of OpenMC -->
+        <section id="reactor-modelling" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10 space-y-6 scroll-mt-24">
+            <div class="border-b border-slate-100 pb-4">
+                <h2 class="text-2xl sm:text-3xl font-bold text-nucgreen tracking-tight">
+                    Elements of OpenMC
+                </h2>
+            </div>
+
+            <div class="space-y-4">
+                <h3 class="text-xl font-bold text-slate-800">
+                    How do we use Monte Carlo simulation in nuclear reactor modelling?
+                </h3>
+                <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                    Nuclear reactors produce energy through a process called nuclear fission, where radioactive elements' atoms are split by neutrons, generating more neutrons and heat. Monte Carlo helps model how the rate of fission changes by calculating <span class="math-var">k<sub>eff</sub></span> the ratio of neutrons produced to neutrons lost during a fission event. The value of <span class="math-var">k<sub>eff</sub></span> determines the state of the reactor:
+                </p>
+            </div>
+
+            <ul class="space-y-2.5 pl-5 list-disc marker:text-nucgreen text-base sm:text-lg text-slate-700 bg-slate-50 p-5 rounded-xl border border-slate-200">
+                <li><strong>Subcritical</strong> (<span class="math-var">k<sub>eff</sub></span> &lt; 1): neutron population decreases, power output decreases</li>
+                <li><strong>Critical</strong> (<span class="math-var">k<sub>eff</sub></span> = 1): neutron population constant, power output maintained</li>
+                <li><strong>Supercritical</strong> (<span class="math-var">k<sub>eff</sub></span> &gt; 1): neutron population increases, power output rises</li>
+            </ul>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                To perform a Monte Carlo simulation for a nuclear reactor, a number of factors have to be accounted for. Of these, the primary factors are materials, geometry, and settings.
+            </p>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                Materials refers to the fuel elements, cladding, and coolant that are used in the nuclear reactor. Typically, the density of the material and the different nuclides present in the material are referenced, along with <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-sm">ao</code> (ratio of an isotope or element, measured in atoms) and <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-sm">wo</code> (ratio of an isotope or element, measured in mass).
+            </p>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                The following is an example <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-sm">materials.xml</code>:
+            </p>
+
+            <!-- XML Code Block 1: materials.xml -->
+            <div class="rounded-xl border border-slate-300 overflow-hidden bg-slate-50 shadow-sm">
+                <div class="flex items-center justify-between px-4 py-2.5 bg-slate-200/80 border-b border-slate-300">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-nucgreen"></span>
+                        XML — materials.xml
+                    </span>
+                    <button onclick="copyCodeBlock('code-materials-xml')" class="text-xs font-medium text-slate-700 hover:text-nucgreen bg-white hover:bg-nucgreen-light border border-slate-300 hover:border-nucgreen-border px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        Copy
+                    </button>
+                </div>
+                <pre id="code-materials-xml" class="p-4 sm:p-5 text-xs sm:text-sm font-mono text-slate-800 overflow-x-auto leading-relaxed"><code>&lt;?xml version='1.0' encoding='utf-8'?&gt;
+&lt;materials&gt;
+  &lt;material id="1" name="Fuel (UO2)" depletable="true"&gt;
+    &lt;density value="10.29769" units="g/cm3"/&gt;
+    &lt;nuclide name="U235" ao="0.000565"/&gt;
+    &lt;nuclide name="U238" ao="0.0224"/&gt;
+    &lt;nuclide name="O16" ao="0.046"/&gt;
+  &lt;/material&gt;
+  &lt;material id="2" name="Cladding (Zircaloy)"&gt;
+    &lt;density value="6.55" units="g/cm3"/&gt;
+    &lt;nuclide name="Zr90" ao="0.5145"/&gt;
+    &lt;nuclide name="Zr91" ao="0.1122"/&gt;
+    &lt;nuclide name="Zr92" ao="0.1715"/&gt;
+    &lt;nuclide name="Zr94" ao="0.1738"/&gt;
+    &lt;nuclide name="Zr96" ao="0.028"/&gt;
+  &lt;/material&gt;
+  &lt;material id="3" name="Coolant (Borated Water)"&gt;
+    &lt;density value="0.743" units="g/cm3"/&gt;
+    &lt;nuclide name="H1" ao="0.0495"/&gt;
+    &lt;nuclide name="O16" ao="0.0247"/&gt;
+    &lt;nuclide name="B10" ao="1.15e-05"/&gt;
+  &lt;/material&gt;
+&lt;/materials&gt;</code></pre>
+            </div>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                Geometry, or reactor geometry, establishes the geometric arrangement of materials in the reactor's core. <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-sm">surface</code> defines the shape (ex. z-cylinder) and properties (ex. reflectivity) of the core. <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-sm">cell</code> defines the 3D regions in which fuel and control mechanisms (ex. control rods) are inserted. <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-sm">universe</code> represents a collection of cells that can be used as a template to construct the rest of the reactor evenly. <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-sm">lattice</code> is a repeating grid of these regions and universes that creates the final layout of the reactor (used in the final code rather
+            </p>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                The following is an example <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-sm">geometry.xml</code>:
+            </p>
+
+            <!-- XML Code Block 2: geometry.xml -->
+            <div class="rounded-xl border border-slate-300 overflow-hidden bg-slate-50 shadow-sm">
+                <div class="flex items-center justify-between px-4 py-2.5 bg-slate-200/80 border-b border-slate-300">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-nucgreen"></span>
+                        XML — geometry.xml
+                    </span>
+                    <button onclick="copyCodeBlock('code-geometry-xml')" class="text-xs font-medium text-slate-700 hover:text-nucgreen bg-white hover:bg-nucgreen-light border border-slate-300 hover:border-nucgreen-border px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        Copy
+                    </button>
+                </div>
+                <pre id="code-geometry-xml" class="p-4 sm:p-5 text-xs sm:text-sm font-mono text-slate-800 overflow-x-auto leading-relaxed"><code>&lt;?xml version='1.0' encoding='UTF-8'?&gt;
+&lt;geometry&gt;
+  &lt;cell id="1" material="1" region="-1" universe="1"/&gt;
+  &lt;cell id="2" material="2" region="1 -2" universe="1"/&gt;
+  &lt;cell id="3" material="3" region="2 3 -4 5 -6" universe="1"/&gt;
+  &lt;surface id="1" type="z-cylinder" coeffs="0.0 0.0 0.39218"/&gt;
+  &lt;surface id="2" type="z-cylinder" coeffs="0.0 0.0 0.4572"/&gt;
+  &lt;surface id="3" type="x-plane" boundary="reflective" coeffs="-0.63"/&gt;
+  &lt;surface id="4" type="x-plane" boundary="reflective" coeffs="0.63"/&gt;
+  &lt;surface id="5" type="y-plane" boundary="reflective" coeffs="-0.63"/&gt;
+  &lt;surface id="6" type="y-plane" boundary="reflective" coeffs="0.63"/&gt;
+&lt;/geometry&gt;</code></pre>
+            </div>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                Settings define how the simulation runs by controlling the execution mode, batch and particle counts, output options, and other variables relevant to the simulation.
+            </p>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                The following is an example of <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-sm">settings.xml</code> which simulates 10,000 neutron histories (what happened to the neutron) for 50 batches (iterations). The first 10 neutrons of each batch are inactive (discarded) since only the neutrons afterward have a predictable behavior. The other variables define spatial distribution and coordinates:
+            </p>
+
+            <!-- XML Code Block 3: settings.xml -->
+            <div class="rounded-xl border border-slate-300 overflow-hidden bg-slate-50 shadow-sm">
+                <div class="flex items-center justify-between px-4 py-2.5 bg-slate-200/80 border-b border-slate-300">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-nucgreen"></span>
+                        XML — settings.xml
+                    </span>
+                    <button onclick="copyCodeBlock('code-settings-xml')" class="text-xs font-medium text-slate-700 hover:text-nucgreen bg-white hover:bg-nucgreen-light border border-slate-300 hover:border-nucgreen-border px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        Copy
+                    </button>
+                </div>
+                <pre id="code-settings-xml" class="p-4 sm:p-5 text-xs sm:text-sm font-mono text-slate-800 overflow-x-auto leading-relaxed"><code>&lt;?xml version='1.0' encoding='UTF-8'?&gt;
+&lt;settings&gt;
+  &lt;run_mode&gt;eigenvalue&lt;/run_mode&gt;
+  &lt;particles&gt;10000&lt;/particles&gt;
+  &lt;batches&gt;50&lt;/batches&gt;
+  &lt;inactive&gt;10&lt;/inactive&gt;
+  &lt;source type="independent" strength="1.0" particle="neutron"&gt;
+    &lt;space type="box"&gt;
+      &lt;parameters&gt;-0.63 -0.63 -1 0.63 0.63 1&lt;/parameters&gt;
+    &lt;/space&gt;
+  &lt;/source&gt;
+&lt;/settings&gt;</code></pre>
+            </div>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                The following code combines materials, geometry, and settings to simulate <span class="math-var">k<sub>eff</sub></span> for the pin cell in a pressurized water reactor (PWR):
+            </p>
+
+            <!-- Python Code Block 2: PWR Pin Cell Simulation (Code Only) -->
+            <div class="rounded-xl border border-slate-300 overflow-hidden bg-slate-50 shadow-sm">
+                <div class="flex items-center justify-between px-4 py-2.5 bg-slate-200/80 border-b border-slate-300">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-nucgreen"></span>
+                        Python
+                    </span>
+                    <button onclick="copyCodeBlock('code-pwr-sim')" class="text-xs font-medium text-slate-700 hover:text-nucgreen bg-white hover:bg-nucgreen-light border border-slate-300 hover:border-nucgreen-border px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        Copy
+                    </button>
+                </div>
+                <pre id="code-pwr-sim" class="p-4 sm:p-5 text-xs sm:text-sm font-mono text-slate-800 overflow-x-auto leading-relaxed"><code>import openmc
+
+# 1. DEFINE MATERIALS
+# Uranium dioxide fuel enriched to 2.4% U-235
+fuel = openmc.Material(name='Fuel (UO2)')
+fuel.set_density('g/cm3', 10.29769)
+fuel.add_nuclide('U235', 5.65e-4)  # Enriched fraction
+fuel.add_nuclide('U238', 2.24e-2)
+fuel.add_nuclide('O16', 4.60e-2)
+
+# Zircaloy cladding (metal tube holding the fuel)
+clad = openmc.Material(name='Cladding (Zircaloy)')
+clad.set_density('g/cm3', 6.55)
+clad.add_element('Zr', 1.0)
+
+# Borated water coolant (PWRs use dissolved boron for reactivity control)
+water = openmc.Material(name='Coolant (Borated Water)')
+water.set_density('g/cm3', 0.743)
+water.add_nuclide('H1', 4.95e-2)
+water.add_nuclide('O16', 2.47e-2)
+water.add_nuclide('B10', 1.15e-5)  # Boron neutron absorber
+
+# Group materials together
+materials = openmc.Materials([fuel, clad, water])
+materials.export_to_xml()
+
+# 2. DEFINE GEOMETRY
+# Radii from BEAVRS PWR benchmark specs
+fuel_outer_radius = openmc.ZCylinder(r=0.39218)
+clad_outer_radius = openmc.ZCylinder(r=0.45720)
+
+# Pin pitch boundary (square bounding box with reflective walls)
+pitch = 1.26  # cm
+left = openmc.XPlane(x0=-pitch/2, boundary_type='reflective')
+right = openmc.XPlane(x0=pitch/2, boundary_type='reflective')
+bottom = openmc.YPlane(y0=-pitch/2, boundary_type='reflective')
+top = openmc.YPlane(y0=pitch/2, boundary_type='reflective')
+
+# Create concentric cells
+cell_fuel = openmc.Cell(fill=fuel, region=-fuel_outer_radius)
+cell_clad = openmc.Cell(fill=clad, region=+fuel_outer_radius &amp; -clad_outer_radius)
+cell_water = openmc.Cell(fill=water, region=+clad_outer_radius &amp; +left &amp; -right &amp; +bottom &amp; -top)
+
+# Combine into a universe and geometry
+universe = openmc.Universe(cells=[cell_fuel, cell_clad, cell_water])
+geometry = openmc.Geometry(universe)
+geometry.export_to_xml()
+
+# 3. SET SIMULATION PARAMETERS
+settings = openmc.Settings()
+settings.batches = 50      # Number of cycles
+settings.inactive = 10     # Inactive batches to converge source distribution
+settings.particles = 10000 # Neutrons per batch
+
+# Initial guess box where neutrons are born
+settings.source = openmc.IndependentSource(
+    space=openmc.stats.Box([-pitch/2, -pitch/2, -1], [pitch/2, pitch/2, 1])
+)
+settings.export_to_xml()
+
+# 4. RUN THE MONTE CARLO SIMULATION
+print("Running OpenMC PWR simulation...")
+k_eff = openmc.run()</code></pre>
+            </div>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                Running the PWR simulation with the established values produces:
+            </p>
+
+            <!-- Separate Results Box: OpenMC Run Output (Matched to White/Grey/Green Theme) -->
+            <div class="rounded-2xl border border-nucgreen-border overflow-hidden bg-white shadow-sm">
+                <div class="flex items-center justify-between px-4 py-3 bg-nucgreen-light/70 border-b border-nucgreen-border">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-nucgreen"></span>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-nucgreen">Simulation Output — OpenMC 0.16.0</span>
+                    </div>
+                    <button onclick="copyCodeBlock('output-openmc-run')" class="text-xs font-medium text-slate-700 hover:text-nucgreen bg-white hover:bg-nucgreen-light border border-slate-300 hover:border-nucgreen-border px-2.5 py-1 rounded-md transition-colors">
+                        Copy Output
+                    </button>
+                </div>
+                <pre id="output-openmc-run" class="p-4 sm:p-5 text-xs font-mono text-slate-800 bg-slate-50/70 overflow-x-auto max-h-[540px] leading-snug"><code>Running OpenMC PWR simulation...
+                                %%%%%%%%%%%%%%%
+                           %%%%%%%%%%%%%%%%%%%%%%%%
+                        %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                                    %%%%%%%%%%%%%%%%%%%%%%%%
+                                     %%%%%%%%%%%%%%%%%%%%%%%%
+                 ###############      %%%%%%%%%%%%%%%%%%%%%%%%
+                ##################     %%%%%%%%%%%%%%%%%%%%%%%
+                ###################     %%%%%%%%%%%%%%%%%%%%%%%
+                ####################     %%%%%%%%%%%%%%%%%%%%%%
+                #####################     %%%%%%%%%%%%%%%%%%%%%
+                ######################     %%%%%%%%%%%%%%%%%%%%
+                #######################     %%%%%%%%%%%%%%%%%%
+                 #######################     %%%%%%%%%%%%%%%%%
+                 ######################     %%%%%%%%%%%%%%%%%
+                  ####################     %%%%%%%%%%%%%%%%%
+                    #################     %%%%%%%%%%%%%%%%%
+                     ###############     %%%%%%%%%%%%%%%%
+                       ############     %%%%%%%%%%%%%%%
+                          ########     %%%%%%%%%%%%%%
+                                      %%%%%%%%%%%
+
+                 | The OpenMC Monte Carlo Code
+       Copyright | 2011-2026 MIT, UChicago Argonne LLC, and contributors
+         License | https://docs.openmc.org/en/latest/license.html
+         Version | 0.16.0
+     Commit Hash | 617d35a5063c57796b43428bc401e627d2011046
+       Date/Time | 2026-12-05 04:03:25
+   MPI Processes | 1
+  OpenMP Threads | 32
+
+ Reading settings XML file...
+ Reading cross sections XML file...
+ Reading materials XML file...
+ Reading geometry XML file...
+ Reading U235 from /root/nndc_hdf5/U235.h5
+ Reading U238 from /root/nndc_hdf5/U238.h5
+ Reading O16 from /root/nndc_hdf5/O16.h5
+ Reading Zr90 from /root/nndc_hdf5/Zr90.h5
+ Reading Zr91 from /root/nndc_hdf5/Zr91.h5
+ Reading Zr92 from /root/nndc_hdf5/Zr92.h5
+ Reading Zr94 from /root/nndc_hdf5/Zr94.h5
+ Reading Zr96 from /root/nndc_hdf5/Zr96.h5
+ Reading H1 from /root/nndc_hdf5/H1.h5
+ Reading B10 from /root/nndc_hdf5/B10.h5
+ Minimum neutron data temperature: 294 K
+ Maximum neutron data temperature: 294 K
+ Preparing distributed cell instances...
+ Reading plot XML file...
+ Writing summary.h5 file...
+ Maximum neutron transport energy: 20000000 eV for U235
+ Initializing source particles...
+
+ ====================>     K EIGENVALUE SIMULATION     <====================
+
+  Bat./Gen.      k            Average k
+  =========   ========   ====================
+        1/1    1.09805
+        2/1    1.12217
+        3/1    1.10289
+        4/1    1.11929
+        5/1    1.12676
+        6/1    1.11862
+        7/1    1.11712
+        8/1    1.11597
+        9/1    1.11062
+       10/1    1.12809
+       11/1    1.13994
+       12/1    1.11690    1.12842 +/- 0.01152
+       13/1    1.10426    1.12036 +/- 0.01045
+       14/1    1.10861    1.11743 +/- 0.00795
+       15/1    1.14354    1.12265 +/- 0.00807
+       16/1    1.09425    1.11792 +/- 0.00812
+       17/1    1.08590    1.11334 +/- 0.00824
+       18/1    1.11742    1.11385 +/- 0.00716
+       19/1    1.10340    1.11269 +/- 0.00642
+       20/1    1.07934    1.10935 +/- 0.00664
+       21/1    1.09590    1.10813 +/- 0.00613
+       22/1    1.10748    1.10808 +/- 0.00560
+       23/1    1.11517    1.10862 +/- 0.00518
+       24/1    1.11766    1.10927 +/- 0.00484
+       25/1    1.10082    1.10871 +/- 0.00454
+       26/1    1.10103    1.10823 +/- 0.00427
+       27/1    1.11615    1.10869 +/- 0.00404
+       28/1    1.08431    1.10734 +/- 0.00404
+       29/1    1.11612    1.10780 +/- 0.00385
+       30/1    1.13404    1.10911 +/- 0.00388
+       31/1    1.07486    1.10748 +/- 0.00404
+       32/1    1.15696    1.10973 +/- 0.00446
+       33/1    1.11410    1.10992 +/- 0.00426
+       34/1    1.09993    1.10950 +/- 0.00410
+       35/1    1.11100    1.10956 +/- 0.00394
+       36/1    1.10352    1.10933 +/- 0.00379
+       37/1    1.09813    1.10892 +/- 0.00367
+       38/1    1.10499    1.10878 +/- 0.00354
+       39/1    1.12660    1.10939 +/- 0.00347
+       40/1    1.11029    1.10942 +/- 0.00335
+       41/1    1.12990    1.11008 +/- 0.00331
+       42/1    1.09510    1.10961 +/- 0.00324
+       43/1    1.11071    1.10965 +/- 0.00314
+       44/1    1.11678    1.10986 +/- 0.00305
+       45/1    1.10356    1.10968 +/- 0.00297
+       46/1    1.09380    1.10924 +/- 0.00292
+       47/1    1.11810    1.10947 +/- 0.00285
+       48/1    1.12443    1.10987 +/- 0.00280
+       49/1    1.11108    1.10990 +/- 0.00273
+       50/1    1.11059    1.10992 +/- 0.00266
+ Creating state point statepoint.50.h5...
+
+ =======================>     TIMING STATISTICS     <=======================
+
+ Total time for initialization     = 1.9755e-01 seconds
+   Reading cross sections          = 1.9125e-01 seconds
+ Total time in simulation          = 8.9891e-01 seconds
+   Time in transport only          = 8.6239e-01 seconds
+   Time in inactive batches        = 2.2651e-01 seconds
+   Time in active batches          = 6.7240e-01 seconds
+   Time synchronizing fission bank = 2.7460e-02 seconds
+     Sampling source sites         = 2.2477e-02 seconds
+     SEND/RECV source sites        = 4.9307e-03 seconds
+   Time accumulating tallies       = 5.8900e-06 seconds
+   Time writing statepoints        = 2.0855e-03 seconds
+ Total time for finalization       = 9.6000e-07 seconds
+ Total time elapsed                = 1.1046e+00 seconds
+ Calculation Rate (inactive)       = 441491 particles/second
+ Calculation Rate (active)         = 594883 particles/second
+
+ ===========================>     RESULTS     <===========================
+
+ k-effective (Collision)     = 1.11195 +/- 0.00195
+ k-effective (Track-length)  = 1.10992 +/- 0.00266
+ k-effective (Absorption)    = 1.11147 +/- 0.00170
+ Combined k-effective        = 1.11144 +/- 0.00149
+ Leakage Fraction            = 0.00000 +/- 0.00000</code></pre>
+            </div>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                The simulation yielded a combined <span class="math-var">K<sub>eff</sub></span> of 1.11144 with a margin of error of 0.00149, representing a supercritical state of reactivity (since <span class="math-var">k<sub>eff</sub></span> &gt; 1) and 0 neutron leakage. Alongside the results, a summary and statepoint file are automatically created to provide a complete record of the model and the details of the simulation, respectively. This simulation represents a pin cell without control rods or burnable absorbers; in the real world, simulation accuracy will be affected by a number of such additional factors.
+            </p>
+        </section>
+
+        <!-- SECTION 3: Innovating on Reactor Waste Management -->
+        <section id="waste-management" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10 space-y-6 scroll-mt-24">
+            <div class="border-b border-slate-100 pb-4">
+                <h2 class="text-2xl sm:text-3xl font-bold text-nucgreen tracking-tight">
+                    Innovating on Reactor Waste Management
+                </h2>
+            </div>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                Demand for electrical power generation continues to rise sharply with the accelerated advancements in AI, demanding the creation of data centers; rising population; and electric vehicles. Nuclear energy offers an efficient and scalable means to meet this demand. However, safety and effective long-term waste disposal continue to pose a challenge to reactor production and deployment. Significant investments in nuclear research have been announced by the United States government, such as the Department of Energy's investment of over $2B across two phases/programs; in this context, advancements in reactor waste management will play an active role in ensuring the commercial viability of these projects.
+            </p>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                In the previous example, we created a sample pin cell to showcase the power of the simulation available in OpenMC. There are a number of PWR assemblies that are provided in OpenMC that mimic real world setups. I used a file provided by the Consortium for Advanced Simulation of Light Water Reactors (CASL) which defines the network of nuclides and their properties. This Python script models a PWR fuel bundle running at full power, dropping to half power for a couple of days (like a power grid adjusting to lower electricity demand), and then going back to full power. This event is called a transient, defined as the reactor's change in power output over a medium-to-long period of time.
+            </p>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                Streamlining the transients in the nuclear reactor can potentially play an active role in maximizing the time between fuel replenishment by minimizing the production of short-lived waste in the form of reactor poisons, notably xenon (<span class="iso-sym"><sup>135</sup>Xe</span>) and samarium (<span class="iso-sym"><sup>149</sup>Sm</span>) as well as long-lived waste, such as cesium (<span class="iso-sym"><sup>135</sup>Ce</span>). The following OpenMC Python code tracks a PWR's concentration of xenon and cesium atoms across multiple days of operation, showcasing the relationship between the duration of operational transients and the buildup of nuclear waste products:
+            </p>
+
+            <!-- Python Code Block 3: Depletion Analysis (Code Only) -->
+            <div class="rounded-xl border border-slate-300 overflow-hidden bg-slate-50 shadow-sm">
+                <div class="flex items-center justify-between px-4 py-2.5 bg-slate-200/80 border-b border-slate-300">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-nucgreen"></span>
+                        Python
+                    </span>
+                    <button onclick="copyCodeBlock('code-depletion')" class="text-xs font-medium text-slate-700 hover:text-nucgreen bg-white hover:bg-nucgreen-light border border-slate-300 hover:border-nucgreen-border px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        Copy
+                    </button>
+                </div>
+                <pre id="code-depletion" class="p-4 sm:p-5 text-xs sm:text-sm font-mono text-slate-800 overflow-x-auto leading-relaxed"><code>import matplotlib.pyplot as plt
+import openmc.deplete
+
+results = openmc.deplete.Results("depletion_results.h5")
+mat_id = next(iter(results[0].index_mat))
+available = set(results[0].index_nuc)
+
+# k_eff summary
+times_d, keff = results.get_keff(time_units="d")
+print(f"{'Time (days)':&lt;12} | {'k_eff':&lt;9} | {'+/- 1 sigma':&lt;11}")
+print("-" * 38)
+for t, (k, sd) in zip(times_d, keff):
+    print(f"{t:&lt;12.2f} | {k:&lt;9.5f} | {sd:&lt;11.5f}")
+
+# Nuclide inventory summary
+WASTE = {
+    "High-heat fission products": ["Cs137", "Sr90"],
+    "Long-lived fission products": ["Cs135", "Tc99", "I129"],
+    "Transuranic actinides": ["Pu239", "Pu240", "Am241", "Np237"],
+    "Reactor poisons": ["Xe135", "Sm149"],
+}
+
+print(f"\n{'Isotope':&lt;8} | {'Initial atoms':&gt;14} | {'Final atoms':&gt;14}")
+print("-" * 42)
+for group, nuclides in WASTE.items():
+    print(f"[{group}]")
+    for nuc in nuclides:
+        if nuc not in available:
+            print(f"{nuc:&lt;8} | not in chain")
+            continue
+        atoms = results.get_atoms(mat_id, nuc, nuc_units="atoms", time_units="d")
+        print(f"{nuc:&lt;8} | {atoms[0]:&gt;14.4e} | {atoms[-1]:&gt;14.4e}")
+
+# Dual-axis plot: Xe-135 vs Cs-135
+if {"Xe135", "Cs135"} &lt;= available:
+    t_d, xe = results.get_atoms(mat_id, "Xe135", nuc_units="atom/cm3", time_units="d")
+    _, cs = results.get_atoms(mat_id, "Cs135", nuc_units="atom/cm3", time_units="d")
+
+    fig, ax1 = plt.subplots(figsize=(9, 5))
+    c_xe, c_cs = "#1a73e8", "#d93025"
+
+    l1 = ax1.plot(t_d, xe, color=c_xe, marker="o", linewidth=2, label="Xe-135")
+    ax1.set_xlabel("Simulation time (days)", fontweight="bold")
+    ax1.set_ylabel("Xe-135 (atoms/cm³)", color=c_xe, fontweight="bold")
+    ax1.tick_params(axis="y", labelcolor=c_xe)
+    ax1.grid(True, linestyle="--", alpha=0.4)
+
+    ax2 = ax1.twinx()
+    l2 = ax2.plot(t_d, cs, color=c_cs, marker="s", linestyle="--", linewidth=2, label="Cs-135")
+    ax2.set_ylabel("Cs-135 (atoms/cm³)", color=c_cs, fontweight="bold")
+    ax2.tick_params(axis="y", labelcolor=c_cs)
+
+    lines = l1 + l2
+    ax1.legend(lines, [l.get_label() for l in lines], loc="upper left")
+    plt.title("Xe-135 vs Cs-135 Across Depletion Steps", fontweight="bold", pad=15)
+    fig.tight_layout()
+    plt.show()</code></pre>
+            </div>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                These are the results:
+            </p>
+
+            <!-- Separate Results Box: Depletion Tables & Dual-Axis Graph Together -->
+            <div class="rounded-2xl border border-nucgreen-border overflow-hidden bg-white shadow-sm">
+                <div class="flex items-center justify-between px-4 py-3 bg-nucgreen-light/70 border-b border-nucgreen-border">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-nucgreen"></span>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-nucgreen">Simulation Results — Depletion Inventory &amp; Transient Plot</span>
+                    </div>
+                    <button onclick="copyCodeBlock('output-depletion')" class="text-xs font-medium text-slate-700 hover:text-nucgreen bg-white hover:bg-nucgreen-light border border-slate-300 hover:border-nucgreen-border px-2.5 py-1 rounded-md transition-colors">
+                        Copy Table Output
+                    </button>
+                </div>
+
+                <div class="p-4 sm:p-6 space-y-6 bg-slate-50/50">
+                    <!-- Tabular Output -->
+                    <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                        <pre id="output-depletion" class="p-4 sm:p-5 text-xs sm:text-sm font-mono text-slate-800 overflow-x-auto leading-relaxed"><code>Time (days)  | k_eff     | +/- 1 sigma
+--------------------------------------
+0.00         | 1.14917   | 0.00215    
+30.00        | 1.09213   | 0.00191    
+30.12        | 1.08505   | 0.00212    
+30.25        | 1.08037   | 0.00167    
+30.38        | 1.08385   | 0.00218    
+30.50        | 1.08875   | 0.00179    
+30.62        | 1.08831   | 0.00204    
+30.75        | 1.09073   | 0.00227    
+30.88        | 1.09585   | 0.00209    
+31.00        | 1.09586   | 0.00208    
+31.12        | 1.09385   | 0.00237    
+31.25        | 1.09714   | 0.00180    
+31.38        | 1.09651   | 0.00224    
+31.50        | 1.09812   | 0.00188    
+31.62        | 1.10383   | 0.00237    
+31.75        | 1.10285   | 0.00199    
+31.88        | 1.10267   | 0.00212    
+32.00        | 1.09922   | 0.00218    
+62.00        | 1.08363   | 0.00186    
+
+Isotope  |  Initial atoms |    Final atoms
+------------------------------------------
+[High-heat fission products]
+Cs137    |     0.0000e+00 |     5.0402e+20
+Sr90     |     0.0000e+00 |     4.4269e+20
+[Long-lived fission products]
+Cs135    |     0.0000e+00 |     9.4302e+19
+Tc99     |     0.0000e+00 |     4.5987e+20
+I129     |     0.0000e+00 |     4.4731e+19
+[Transuranic actinides]
+Pu239    |     0.0000e+00 |     3.7511e+21
+Pu240    |     0.0000e+00 |     1.8850e+20
+Am241    |     0.0000e+00 |     5.3326e+16
+Np237    |     0.0000e+00 |     2.8000e+19
+[Reactor poisons]
+Xe135    |     0.0000e+00 |     8.4267e+17
+Sm149    |     0.0000e+00 |     6.8733e+18</code></pre>
+                    </div>
+
+                    <!-- Dual-Axis Graph Output from Transient Waste Simulation -->
+                    <div class="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
+                        <svg viewBox="0 0 880 480" class="w-full h-auto block" role="img" aria-label="Xe-135 vs Cs-135 Across Depletion Steps" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Background -->
+                            <rect x="0" y="0" width="880" height="480" fill="#FFFFFF" rx="8"/>
+
+                            <!-- Plot Title -->
+                            <text x="440" y="28" text-anchor="middle" font-family="'Inter', sans-serif" font-weight="700" font-size="17" fill="#0F172A">Xe-135 vs Cs-135 Across Depletion Steps</text>
+
+                            <!-- Scientific Notation Multipliers -->
+                            <text x="84" y="47" text-anchor="start" font-family="'Inter', sans-serif" font-size="13" fill="#1a73e8">1e15</text>
+                            <text x="796" y="47" text-anchor="end" font-family="'Inter', sans-serif" font-size="13" fill="#d93025">1e17</text>
+
+                            <!-- Gridlines (Dashed Light Grey) -->
+                            <g stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4,4" opacity="0.65">
+                                <!-- Horizontal Gridlines aligned to Xe-135 ticks (0, 2, 4, 6, 8) -->
+                                <line x1="84" y1="406" x2="796" y2="406"/>
+                                <line x1="84" y1="328.2" x2="796" y2="328.2"/>
+                                <line x1="84" y1="250.4" x2="796" y2="250.4"/>
+                                <line x1="84" y1="172.7" x2="796" y2="172.7"/>
+                                <line x1="84" y1="94.9" x2="796" y2="94.9"/>
+                                <!-- Vertical Gridlines aligned to Simulation time ticks (0, 10, 20, 30, 40, 50, 60) -->
+                                <line x1="116.4" y1="54" x2="116.4" y2="418"/>
+                                <line x1="219.9" y1="54" x2="219.9" y2="418"/>
+                                <line x1="323.5" y1="54" x2="323.5" y2="418"/>
+                                <line x1="427.0" y1="54" x2="427.0" y2="418"/>
+                                <line x1="530.5" y1="54" x2="530.5" y2="418"/>
+                                <line x1="634.1" y1="54" x2="634.1" y2="418"/>
+                                <line x1="737.6" y1="54" x2="737.6" y2="418"/>
+                            </g>
+
+                            <!-- Plot Bounding Box -->
+                            <rect x="84" y="54" width="712" height="364" fill="none" stroke="#1E293B" stroke-width="1.2"/>
+
+                            <!-- X-Axis Ticks & Labels -->
+                            <g font-family="'Inter', sans-serif" font-size="13" fill="#1E293B" text-anchor="middle">
+                                <line x1="116.4" y1="418" x2="116.4" y2="424" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="116.4" y="440">0</text>
+                                <line x1="219.9" y1="418" x2="219.9" y2="424" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="219.9" y="440">10</text>
+                                <line x1="323.5" y1="418" x2="323.5" y2="424" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="323.5" y="440">20</text>
+                                <line x1="427.0" y1="418" x2="427.0" y2="424" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="427.0" y="440">30</text>
+                                <line x1="530.5" y1="418" x2="530.5" y2="424" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="530.5" y="440">40</text>
+                                <line x1="634.1" y1="418" x2="634.1" y2="424" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="634.1" y="440">50</text>
+                                <line x1="737.6" y1="418" x2="737.6" y2="424" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="737.6" y="440">60</text>
+                                <text x="440" y="468" font-weight="700" font-size="14" fill="#0F172A">Simulation time (days)</text>
+                            </g>
+
+                            <!-- Left Y-Axis Ticks & Labels (Xe-135) -->
+                            <g font-family="'Inter', sans-serif" font-size="13" fill="#1a73e8" text-anchor="end">
+                                <line x1="78" y1="406" x2="84" y2="406" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="72" y="410.5">0</text>
+                                <line x1="78" y1="328.2" x2="84" y2="328.2" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="72" y="332.7">2</text>
+                                <line x1="78" y1="250.4" x2="84" y2="250.4" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="72" y="254.9">4</text>
+                                <line x1="78" y1="172.7" x2="84" y2="172.7" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="72" y="177.2">6</text>
+                                <line x1="78" y1="94.9" x2="84" y2="94.9" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="72" y="99.4">8</text>
+                                <text x="26" y="236" transform="rotate(-90 26 236)" text-anchor="middle" font-weight="700" font-size="14" fill="#1a73e8">Xe-135 (atoms/cm³)</text>
+                            </g>
+
+                            <!-- Right Y-Axis Ticks & Labels (Cs-135) -->
+                            <g font-family="'Inter', sans-serif" font-size="13" fill="#d93025" text-anchor="start">
+                                <line x1="796" y1="406" x2="802" y2="406" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="808" y="410.5">0</text>
+                                <line x1="796" y1="358.9" x2="802" y2="358.9" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="808" y="363.4">1</text>
+                                <line x1="796" y1="311.8" x2="802" y2="311.8" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="808" y="316.3">2</text>
+                                <line x1="796" y1="264.6" x2="802" y2="264.6" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="808" y="269.1">3</text>
+                                <line x1="796" y1="217.5" x2="802" y2="217.5" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="808" y="222.0">4</text>
+                                <line x1="796" y1="170.4" x2="802" y2="170.4" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="808" y="174.9">5</text>
+                                <line x1="796" y1="123.3" x2="802" y2="123.3" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="808" y="127.8">6</text>
+                                <line x1="796" y1="76.2" x2="802" y2="76.2" stroke="#1E293B" stroke-width="1.2"/>
+                                <text x="808" y="80.7">7</text>
+                                <text x="854" y="236" transform="rotate(-90 854 236)" text-anchor="middle" font-weight="700" font-size="14" fill="#d93025">Cs-135 (atoms/cm³)</text>
+                            </g>
+
+                            <!-- Cs-135 Series (Red Dashed Line + Square Markers) -->
+                            <polyline fill="none" stroke="#d93025" stroke-width="2.4" stroke-dasharray="8,5" points="
+                                116.4,406.0
+                                427.0,238.7
+                                428.3,238.3
+                                429.6,237.8
+                                430.9,237.3
+                                432.2,236.8
+                                433.5,236.3
+                                434.8,235.8
+                                436.1,235.3
+                                437.4,234.8
+                                438.6,234.3
+                                439.9,233.7
+                                441.2,233.1
+                                442.5,232.5
+                                443.8,231.9
+                                445.1,231.3
+                                446.4,230.6
+                                447.7,229.9
+                                758.3,69.1
+                            "/>
+                            <g fill="#d93025">
+                                <rect x="112.4" y="402.0" width="8" height="8"/>
+                                <rect x="423.0" y="234.7" width="8" height="8"/>
+                                <rect x="424.3" y="234.3" width="8" height="8"/>
+                                <rect x="425.6" y="233.8" width="8" height="8"/>
+                                <rect x="426.9" y="233.3" width="8" height="8"/>
+                                <rect x="428.2" y="232.8" width="8" height="8"/>
+                                <rect x="429.5" y="232.3" width="8" height="8"/>
+                                <rect x="430.8" y="231.8" width="8" height="8"/>
+                                <rect x="432.1" y="231.3" width="8" height="8"/>
+                                <rect x="433.4" y="230.8" width="8" height="8"/>
+                                <rect x="434.6" y="230.3" width="8" height="8"/>
+                                <rect x="435.9" y="229.7" width="8" height="8"/>
+                                <rect x="437.2" y="229.1" width="8" height="8"/>
+                                <rect x="438.5" y="228.5" width="8" height="8"/>
+                                <rect x="439.8" y="227.9" width="8" height="8"/>
+                                <rect x="441.1" y="227.3" width="8" height="8"/>
+                                <rect x="442.4" y="226.6" width="8" height="8"/>
+                                <rect x="443.7" y="225.9" width="8" height="8"/>
+                                <rect x="754.3" y="65.1" width="8" height="8"/>
+                            </g>
+
+                            <!-- Xe-135 Series (Blue Solid Line + Circle Markers) -->
+                            <polyline fill="none" stroke="#1a73e8" stroke-width="2.4" points="
+                                116.4,406.0
+                                427.0,150.1
+                                428.3,77.4
+                                429.6,68.4
+                                430.9,82.4
+                                432.2,102.7
+                                433.5,122.1
+                                434.8,137.7
+                                436.1,149.7
+                                437.4,159.1
+                                438.6,166.1
+                                439.9,171.5
+                                441.2,175.4
+                                442.5,178.1
+                                443.8,179.7
+                                445.1,226.0
+                                446.4,209.2
+                                447.7,194.1
+                                758.3,149.3
+                            "/>
+                            <g fill="#1a73e8">
+                                <circle cx="116.4" cy="406.0" r="4"/>
+                                <circle cx="427.0" cy="150.1" r="4"/>
+                                <circle cx="428.3" cy="77.4" r="4"/>
+                                <circle cx="429.6" cy="68.4" r="4"/>
+                                <circle cx="430.9" cy="82.4" r="4"/>
+                                <circle cx="432.2" cy="102.7" r="4"/>
+                                <circle cx="433.5" cy="122.1" r="4"/>
+                                <circle cx="434.8" cy="137.7" r="4"/>
+                                <circle cx="436.1" cy="149.7" r="4"/>
+                                <circle cx="437.4" cy="159.1" r="4"/>
+                                <circle cx="438.6" cy="166.1" r="4"/>
+                                <circle cx="439.9" cy="171.5" r="4"/>
+                                <circle cx="441.2" cy="175.4" r="4"/>
+                                <circle cx="442.5" cy="178.1" r="4"/>
+                                <circle cx="443.8" cy="179.7" r="4"/>
+                                <circle cx="445.1" cy="226.0" r="4"/>
+                                <circle cx="446.4" cy="209.2" r="4"/>
+                                <circle cx="447.7" cy="194.1" r="4"/>
+                                <circle cx="758.3" cy="149.3" r="4"/>
+                            </g>
+
+                            <!-- Legend Box (Upper Left) -->
+                            <g transform="translate(94, 64)">
+                                <rect x="0" y="0" width="112" height="54" fill="#FFFFFF" fill-opacity="0.94" stroke="#CBD5E1" stroke-width="1" rx="5"/>
+                                <!-- Xe-135 Legend Entry -->
+                                <line x1="10" y1="18" x2="38" y2="18" stroke="#1a73e8" stroke-width="2.4"/>
+                                <circle cx="24" cy="18" r="4" fill="#1a73e8"/>
+                                <text x="46" y="22.5" font-family="'Inter', sans-serif" font-size="13" fill="#0F172A">Xe-135</text>
+                                <!-- Cs-135 Legend Entry -->
+                                <line x1="10" y1="38" x2="38" y2="38" stroke="#d93025" stroke-width="2.4" stroke-dasharray="6,4"/>
+                                <rect x="20" y="34" width="8" height="8" fill="#d93025"/>
+                                <text x="46" y="42.5" font-family="'Inter', sans-serif" font-size="13" fill="#0F172A">Cs-135</text>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: Dedicated GitHub Section -->
+        <section id="github" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-4 scroll-mt-24">
+            <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                <svg class="w-5 h-5 text-nucgreen" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/>
+                </svg>
+                <h2 class="text-xl sm:text-2xl font-bold text-nucgreen tracking-tight">
+                    GitHub Source Code
+                </h2>
+            </div>
+
+            <p class="text-base sm:text-lg leading-relaxed text-slate-700">
+                One of the benefits of developing code through open-source software like OpenMC is that the simulations developed can be made publicly accessible for researchers studying related topics that seek to conduct/replicate simulations. Here is the link to the associated GitHub repository:
+                <a href="https://github.com/niranjannavin/ism" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-semibold text-nucgreen hover:text-nucgreen-dark underline decoration-nucgreen/40 hover:decoration-nucgreen underline-offset-4 break-all transition-colors">
+                    https://github.com/niranjannavin/ism
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                    </svg>
+                </a>
+            </p>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-12">
+        <div class="max-w-7xl w-[92%] mx-auto px-2 sm:px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-nucgreen"></span>
+                <span class="font-bold text-nucgreen tracking-wide">NUCLEAN</span>
+                <span class="text-slate-300">|</span>
+                <span>OpenMC Nuclear Reactor Simulation Research</span>
+            </div>
+            <a href="#top" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" class="text-slate-600 hover:text-nucgreen font-medium transition-colors">
+                Back to top ↑
+            </a>
+        </div>
+    </footer>
+
+    <!-- Interactive Script: Clipboard, Mobile Menu & Monte Carlo Pi Canvas -->
+    <script>
+        // 0. Resilient Logo Image Fallback Handler
+        function handleLogoError(imgEl) {
+            if (!imgEl) return;
+            try {
+                const fallbacks = JSON.parse(imgEl.getAttribute('data-fallbacks') || '[]');
+                let idx = parseInt(imgEl.getAttribute('data-fb-idx') || '0', 10);
+                if (idx < fallbacks.length) {
+                    imgEl.setAttribute('data-fb-idx', String(idx + 1));
+                    imgEl.src = fallbacks[idx];
+                    return;
+                }
+            } catch (e) {
+                console.error('Logo fallback error:', e);
+            }
+            imgEl.classList.add('hidden');
+            const parent = imgEl.parentElement;
+            const fallbackSvg = parent ? parent.querySelector('[data-logo-fallback]') : null;
+            if (fallbackSvg) {
+                fallbackSvg.classList.remove('hidden');
+            }
+        }
+
+        document.querySelectorAll('img[data-logo-img]').forEach((imgEl) => {
+            if (imgEl.complete && imgEl.naturalWidth === 0) {
+                handleLogoError(imgEl);
+            }
+        });
+
+        // 1. Mobile Navigation Toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        mobileMenu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+
+        // 2. Copy to Clipboard Function (iFrame-safe using document.execCommand)
+        function copyCodeBlock(elementId) {
+            const preElement = document.getElementById(elementId);
+            if (!preElement) return;
+            const textToCopy = preElement.innerText;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showCopyToast();
+            } catch (err) {
+                console.error('Copy failed:', err);
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        let toastTimeout;
+        function showCopyToast() {
+            const toast = document.getElementById('copy-toast');
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2200);
+        }
+
+        // 3. Interactive Monte Carlo Pi Square-Circle Simulation
+        (function () {
+            const canvas = document.getElementById('mc-canvas');
+            const ctx = canvas.getContext('2d');
+            const slider = document.getElementById('dart-slider');
+            const dartCountLabel = document.getElementById('dart-count-label');
+            const plotTitle = document.getElementById('mc-plot-title');
+            const insideCountEl = document.getElementById('mc-inside-count');
+            const outsideCountEl = document.getElementById('mc-outside-count');
+            const btnInstant = document.getElementById('btn-throw-instant');
+            const btnAnimate = document.getElementById('btn-throw-animate');
+
+            let darts = [];
+            let animationId = null;
+
+            function generateDarts(count) {
+                const arr = new Array(count);
+                for (let i = 0; i < count; i++) {
+                    const x = Math.random() * 2 - 1;
+                    const y = Math.random() * 2 - 1;
+                    const inside = (x * x + y * y) <= 1;
+                    arr[i] = { x, y, inside };
+                }
+                return arr;
+            }
+
+            function renderPlot(visibleCount) {
+                const wrapper = document.getElementById('mc-canvas-wrapper');
+                const size = Math.max(260, Math.floor(wrapper.clientWidth - 24));
+                const dpr = window.devicePixelRatio || 1;
+
+                canvas.width = size * dpr;
+                canvas.height = size * dpr;
+                canvas.style.width = size + 'px';
+                canvas.style.height = size + 'px';
+
+                ctx.save();
+                ctx.scale(dpr, dpr);
+
+                // Clear canvas background
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, size, size);
+
+                // Plot margins matching matplotlib aesthetic
+                const padLeft = 48;
+                const padRight = 18;
+                const padTop = 18;
+                const padBottom = 38;
+                const plotSize = Math.min(size - padLeft - padRight, size - padTop - padBottom);
+                const originX = padLeft + (size - padLeft - padRight - plotSize) / 2;
+                const originY = padTop;
+
+                const mapX = (x) => originX + ((x + 1) / 2) * plotSize;
+                const mapY = (y) => originY + ((1 - y) / 2) * plotSize;
+
+                // Draw darts
+                let insideCount = 0;
+                const count = Math.min(visibleCount, darts.length);
+                const pointRadius = count > 12000 ? 1.5 : count > 4000 ? 2.0 : 2.6;
+
+                for (let i = 0; i < count; i++) {
+                    const d = darts[i];
+                    if (d.inside) {
+                        insideCount++;
+                        ctx.fillStyle = 'rgba(26, 115, 232, 0.72)'; // #1a73e8
+                    } else {
+                        ctx.fillStyle = 'rgba(234, 67, 53, 0.72)';  // #ea4335
+                    }
+                    ctx.beginPath();
+                    ctx.arc(mapX(d.x), mapY(d.y), pointRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Draw unit circle outline (center=(0,0), radius=1)
+                ctx.strokeStyle = '#0F172A';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(mapX(0), mapY(0), plotSize / 2, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Draw bounding square border (-1 to 1)
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 1.25;
+                ctx.strokeRect(originX, originY, plotSize, plotSize);
+
+                // Draw axis ticks and labels (-1.00 to 1.00)
+                const ticks = [-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0];
+                ctx.fillStyle = '#334155';
+                ctx.font = '11px "JetBrains Mono", monospace';
+
+                ticks.forEach((t) => {
+                    const label = t.toFixed(2);
+                    // X-axis tick & label
+                    const tx = mapX(t);
+                    ctx.beginPath();
+                    ctx.moveTo(tx, originY + plotSize);
+                    ctx.lineTo(tx, originY + plotSize + 5);
+                    ctx.stroke();
+
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
+                    // Skip crowded intermediate labels on narrow mobile screens
+                    if (plotSize >= 320 || Math.abs(t * 2) % 1 === 0) {
+                        ctx.fillText(label, tx, originY + plotSize + 8);
+                    }
+
+                    // Y-axis tick & label
+                    const ty = mapY(t);
+                    ctx.beginPath();
+                    ctx.moveTo(originX - 5, ty);
+                    ctx.lineTo(originX, ty);
+                    ctx.stroke();
+
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(label, originX - 8, ty);
+                });
+
+                // Legend Box in Upper Right (matching matplotlib legend)
+                const legW = 128;
+                const legH = 46;
+                const legX = originX + plotSize - legW - 10;
+                const legY = originY + 10;
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                ctx.strokeStyle = '#CBD5E1';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.roundRect(legX, legY, legW, legH, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                // Legend item 1: Inside Circle
+                ctx.fillStyle = '#1a73e8';
+                ctx.beginPath();
+                ctx.arc(legX + 14, legY + 15, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#1E293B';
+                ctx.font = '11px "Inter", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Inside Circle', legX + 24, legY + 15);
+
+                // Legend item 2: Outside Circle
+                ctx.fillStyle = '#ea4335';
+                ctx.beginPath();
+                ctx.arc(legX + 14, legY + 32, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#1E293B';
+                ctx.fillText('Outside Circle', legX + 24, legY + 32);
+
+                ctx.restore();
+
+                // Update dynamic title & stats
+                const approxPi = count > 0 ? (4 * (insideCount / count)) : 0;
+                plotTitle.textContent = `Monte Carlo Pi Estimate (${count.toLocaleString()} darts): \u03C0 \u2248 ${approxPi.toFixed(4)}`;
+                insideCountEl.textContent = insideCount.toLocaleString();
+                outsideCountEl.textContent = (count - insideCount).toLocaleString();
+            }
+
+            function runInstantSimulation() {
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+                const total = parseInt(slider.value, 10);
+                darts = generateDarts(total);
+                renderPlot(total);
+            }
+
+            function runAnimatedSimulation() {
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+                const total = parseInt(slider.value, 10);
+                darts = generateDarts(total);
+                let current = 0;
+                const steps = 60;
+                const batchSize = Math.max(1, Math.ceil(total / steps));
+
+                function step() {
+                    current = Math.min(total, current + batchSize);
+                    renderPlot(current);
+                    if (current < total) {
+                        animationId = requestAnimationFrame(step);
+                    } else {
+                        animationId = null;
+                    }
+                }
+                animationId = requestAnimationFrame(step);
+            }
+
+            slider.addEventListener('input', () => {
+                const val = parseInt(slider.value, 10);
+                dartCountLabel.textContent = val.toLocaleString();
+                runInstantSimulation();
+            });
+
+            btnInstant.addEventListener('click', runInstantSimulation);
+            btnAnimate.addEventListener('click', runAnimatedSimulation);
+
+            window.addEventListener('resize', () => {
+                renderPlot(darts.length);
+            });
+
+            window.addEventListener('load', () => {
+                runInstantSimulation();
+            });
+        })();
+    </script>
+</body>
+</html>
